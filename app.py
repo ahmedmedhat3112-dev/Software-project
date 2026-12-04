@@ -1,17 +1,14 @@
-
 from flask import Flask, render_template
-from controller.AuthController import auth
+from controller.AuthController import auth_bp
 
 app = Flask(__name__)
+app.secret_key = "taskharbor-secret-key"
 
-# Register Controller
-app.register_blueprint(auth)
-
+app.register_blueprint(auth_bp)
 
 @app.route("/")
 def home():
-    return render_template("Register.html")
-
+    return render_template("users/Register.html")
 
 if __name__ == "__main__":
     app.run(debug=True)

@@ -1,41 +1,140 @@
-
+from werkzeug.security import check_password_hash
+from flask import session, redirect, url_for
 from flask import Blueprint, request, render_template
+from repositories.repository_factory import RepositoryFactory
+from models.User import User
+import re
 
-auth = Blueprint("auth", __name__)
+
+auth_bp = Blueprint("auth", __name__)
 
 
-@auth.route("/register", methods=["POST"])
+@auth_bp.route("/users/register", methods=["POST"])
 def register():
 
-    # 1. Get data from the form
     full_name = request.form.get("full_name", "").strip()
-    email = request.form.get("email", "").strip()
+    email = request.form.get("email", "").strip().lower()
     password = request.form.get("password", "")
     confirm_password = request.form.get("confirm_password", "")
 
-    # 2. Check empty fields
+    # Validate required fields
     if not full_name or not email or not password or not confirm_password:
         return render_template(
-            "Register.html",
+           "users/Register.html",
             register_error="All fields are required."
         )
 
-    # 3. Check password length
+    # Validate email
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        return render_template(
+           "users/Register.html",
+            register_error="Invalid email address."
+        )
+
+    # Validate password
     if len(password) < 8:
         return render_template(
-            "Register.html",
+           "users/Register.html",
             register_error="Password must be at least 8 characters."
         )
 
-    # 4. Check password confirmation
+    # Confirm password
     if password != confirm_password:
         return render_template(
-            "Register.html",
+            "users/Register.html",
             register_error="Passwords do not match."
         )
 
-    # 5. Registration successful for now
+    try:
+        repo = RepositoryFactory.get_repository("user")
+
+        # Check existing email
+        existing_user = repo.get_by_email(email)
+
+        if existing_user:
+            return render_template(
+                "users/Register.html",
+                register_error="Email already exists."
+            )
+
+        # Create user object
+        user = User(
+            full_name=full_name,
+            email=email,
+            password=password
+        )
+
+        # Save user
+        success, message = repo.create(user)
+
+        if success:
+            return render_template(
+                "users/Register.html",
+                register_success=message
+            )
+
+        return render_template(
+            "users/Register.html",
+            register_error=message
+        )
+
+    except Exception as e:
+
+        print("Registration Error:", e)
+
+        return render_template(
+            "users/Register.html",
+            register_error="Registration failed. Please try again."
+        )
+@auth_bp.route("/users/login", methods=["POST"])
+def login():
+
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+
+    if not email or not password:
+        return render_template(
+            "users/Register.html",
+            login_error="Please enter email and password."
+        )
+
+    try:
+        repo = RepositoryFactory.get_repository("user")
+
+        user = repo.get_by_email(email)
+
+        if user and check_password_hash(user.password_hash, password):
+
+            session["user_id"] = user.user_id
+            session["user_name"] = user.full_name
+
+            return redirect(url_for("auth.dashboard"))
+
+        return render_template(
+            "users/Register.html",
+            login_error="Invalid email or password."
+        )
+
+    except Exception as e:
+        print("Login Error:", e)
+
+        return render_template(
+            "users/Register.html",
+            login_error="Login failed. Please try again."
+        )
+@auth_bp.route("/dashboard")
+def dashboard():
+
+    if "user_id" not in session:
+        return redirect("/")
+
     return render_template(
-        "Register.html",
-        register_success="Validation completed successfully!"
+        "users/Dashboard.html",
+        user_name=session["user_name"]
     )
+@auth_bp.route("/users/logout")
+def logout():
+
+    session.clear()
+
+    return redirect("/")

@@ -31,7 +31,7 @@
         <div class="form-inner">
 
             <!-- Login Form -->
-            <form action="/login" method="POST" class="login">
+           <form action="{{ url_for('auth.login') }}" method="POST" class="login">
 
                 <div class="field">
                     <input type="email"
@@ -64,51 +64,52 @@
             </form>
 
             <!-- Register Form -->
-            <form action="/register" method="POST" class="signup">
-                {% if register_error %}
-    <p id="register-error" style="color: red;">
+          <form action="{{ url_for('auth.register') }}"
+      method="POST"
+      class="signup">
+{% if register_error %}
+    <p id="register-error" style="color: red; text-align: center;">
         {{ register_error }}
     </p>
 {% endif %}
 
 {% if register_success %}
-    <p style="color: green;">
+    <p style="color: green; text-align: center;">
         {{ register_success }}
     </p>
 {% endif %}
+<div class="field">
+    <input type="text"
+           name="full_name"
+           placeholder="Full Name"
+           required>
+</div>
 
-                <div class="field">
-                    <input type="text"
-                           name="full_name"
-                           placeholder="Full Name"
-                           required>
-                </div>
+<div class="field">
+    <input type="email"
+           name="email"
+           placeholder="Email Address"
+           required>
+</div>
 
-                <div class="field">
-                    <input type="email"
-                           name="email"
-                           placeholder="Email Address"
-                           required>
-                </div>
+<div class="field">
+    <input type="password"
+           name="password"
+           placeholder="Password"
+           required>
+</div>
 
-                <div class="field">
-                    <input type="password"
-                           name="password"
-                           placeholder="Password"
-                           required>
-                </div>
+<div class="field">
+    <input type="password"
+           name="confirm_password"
+           placeholder="Confirm Password"
+           required>
+</div>
 
-                <div class="field">
-                    <input type="password"
-                           name="confirm_password"
-                           placeholder="Confirm Password"
-                           required>
-                </div>
-
-                <div class="field btn">
-                    <div class="btn-layer"></div>
-                    <input type="submit" value="Signup">
-                </div>
+<div class="field btn">
+    <div class="btn-layer"></div>
+    <input type="submit" value="Signup">
+</div>>
 
             </form>
 
