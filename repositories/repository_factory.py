@@ -1,5 +1,6 @@
 
 from repositories.user_repository import UserRepository
+from repositories.workspace_repository import WorkspaceRepository
 
 
 class RepositoryFactory:
@@ -9,5 +10,8 @@ class RepositoryFactory:
 
         if entity_type == "user":
             return UserRepository()
+
+        elif entity_type == "workspace":
+            return WorkspaceRepository()
 
         raise ValueError("Unknown repository type")

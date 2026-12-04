@@ -124,13 +124,17 @@ def login():
         )
 @auth_bp.route("/dashboard")
 def dashboard():
-
     if "user_id" not in session:
         return redirect("/")
 
+    repo = RepositoryFactory.get_repository("workspace")
+
+    workspaces = repo.get_by_user(session["user_id"])
+
     return render_template(
         "users/Dashboard.html",
-        user_name=session["user_name"]
+        user_name=session["user_name"],
+        workspaces=workspaces
     )
 @auth_bp.route("/users/logout")
 def logout():

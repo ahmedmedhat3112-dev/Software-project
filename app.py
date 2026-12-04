@@ -1,9 +1,11 @@
 from flask import Flask, render_template
 from controller.AuthController import auth_bp
+from controller.WorkCont import workspace_bp
 
 app = Flask(__name__)
 app.secret_key = "taskharbor-secret-key"
 
+app.register_blueprint(workspace_bp)
 app.register_blueprint(auth_bp)
 
 @app.route("/")
