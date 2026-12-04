@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Move the work only when it is ready. · Taskharbor</title>
+    <meta name="description"
+        content="A fictional project workspace with task prerequisites, completion checklists and a maximum of two in-progress tasks per person.">
+    <meta name="theme-color" content="#42627c">
+    <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+    <script>document.documentElement.classList.add('js'); try { if (localStorage.getItem('taskharbor-theme') === 'dark') document.documentElement.classList.add('dark') } catch (e) { }</script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/vendor/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body data-app="taskharbor" data-name="Taskharbor" data-page="board">
+
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-info">
+        {{ message }}
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+
+    <div class="shell">
+        <aside class="rail"><a class="brand" href="index.html"><span class="mark"><svg viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7" rx="1" />
+                        <rect x="14" y="3" width="7" height="7" rx="1" />
+                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                        <rect x="14" y="14" width="7" height="7" rx="1" />
+                    </svg></span>Taskharbor</a>
+            <div class="workspace"><strong>uiCookies Lab</strong>Reusable application UI</div>
+            <div>
+                <p class="eyebrow">Explore the kit</p>
+                <nav aria-label="Main navigation"><a href="index.html" aria-current="page"><svg viewBox="0 0 24 24"
+                            fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                            <rect x="3" y="3" width="7" height="7" rx="1" />
+                            <rect x="14" y="3" width="7" height="7" rx="1" />
+                            <rect x="3" y="14" width="7" height="7" rx="1" />
+                            <rect x="14" y="14" width="7" height="7" rx="1" />
+                        </svg><span>Project board</span></a><a href="workload.html"><svg viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                            <rect x="3" y="3" width="7" height="7" rx="1" />
+                            <rect x="14" y="3" width="7" height="7" rx="1" />
+                            <rect x="3" y="14" width="7" height="7" rx="1" />
+                            <rect x="14" y="14" width="7" height="7" rx="1" />
+                        </svg><span>Workload report</span></a></nav>
+            </div>
+            <div class="rail-foot"><a href="{{ url_for('auth.logout') }}">Logout</a>Demo workspace<br><span>Local demo
+                    workspace</span></div>
+        </aside>
+        <div class="content">
+            <header class="topbar"><span class="trail">uiCookies Lab <span aria-hidden="true">/</span> Project
+                    board</span>
+                <div class="top-actions"><span class="demo-label">Fictional data</span><button id="theme" type="button"
+                        aria-pressed="false">Dark mode</button><span class="avatar">{{ user_name }}</span>
+                </div>
+            </header>
+            <main class="main" id="main">
+                <div class="page-head">
+                    <div>
+                        <p class="eyebrow">Reusable application UI</p>
+                        <h1>Move the work only when it is ready.</h1>
+                        <p>A fictional project workspace with task prerequisites, completion checklists and a maximum of
+                            two in-progress tasks per person.</p>
+                    </div>
+                    <div class="actions"></div>
+                </div>
+                <div class="create-workspace">
+                    <h3>Create New Workspace</h3>
+
+                    <form action="{{ url_for('workspace.create_workspace') }}" method="POST">
+
+                        <input type="text" name="workspace_name" placeholder="Enter Workspace Name" required>
+                        <button type="submit" class="button primary">Create Workspace</button>
+
+
+                    </form>
+                </div>
+
+                <div class="workspace-list">
+                    <h3>Your Workspaces</h3>
+
+                    {% if workspaces %}
+
+                    {% for workspace in workspaces %}
+
+                    <div class="workspace-item">
+
+                        <strong>{{ workspace.workspace_name }}</strong>
+                        <span>{{ workspace.role }}</span>
+
+                        {% if workspace.role == 'Owner' %}
+
+                        <form action="{{ url_for('workspace.update_workspace') }}" method="POST">
+                            <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
+                            <input type="text" name="workspace_name" value="{{ workspace.workspace_name }}" required>
+                            <button type="submit">Update</button>
+                        </form>
+
+                        <form action="{{ url_for('workspace.delete_workspace') }}" method="POST"
+                            onsubmit="return confirm('Are you sure you want to delete this Workspace?');">
+                            <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
+                            <button type="submit">Delete</button>
+                        </form>
+
+                        {% endif %}
+
+                        <!-- Workspace Members -->
+                        <div class="members-section">
+
+                            <h4>Workspace Members</h4>
+
+                            {% if workspace.role == 'Owner' %}
+
+                            <form action="{{ url_for('workspace.add_member') }}" method="POST">
+
+                                <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
+
+                                <input type="email" name="member_email" placeholder="Enter member email" required>
+
+                                <button type="submit">Add Member</button>
+                            </form>
+
+                            {% endif %}
+
+                            {% for member in workspace.members %}
+
+                            <div class="member-item">
+
+                                <span>
+                                    {{ member.full_name }} -
+                                    {{ member.email }} -
+                                    {{ member.role }}
+                                </span>
+
+                                {% if workspace.role == 'Owner' and member.role == 'Member' %}
+
+                                <form action="{{ url_for('workspace.remove_member') }}" method="POST"
+                                    onsubmit="return confirm('Remove this member?');">
+
+                                    <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
+
+                                    <input type="hidden" name="member_id" value="{{ member.user_id }}">
+
+                                    <button type="submit">Remove</button>
+                                </form>
+
+                                {% endif %}
+
+                            </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                    </div>
+
+                    {% endfor %}
+
+                    {% else %}
+
+                    <p>You don't belong to any workspace yet.</p>
+
+                    {% endif %}
+
+                </div>
+
+
+                <noscript>
+                    <div class="notice">Enable JavaScript to use this interactive front-end demo. Downloaded files can
+                        be edited in any text editor.</div>
+                </noscript>
+                <div class="stats" id="task-stats"></div>
+                <section class="panel">
+                    <div class="panel-head">
+                        <h2>Project board</h2>
+                    </div>
+                    <div class="toolbar">
+                        <div class="field"><label for="project-filter">Project</label><select id="project-filter">
+                                <option>All projects</option>
+                                <option>Alder website</option>
+                                <option>Fieldnote launch</option>
+                            </select></div>
+                        <div class="field grow"><label for="task-search">Find tasks</label><input type="search"
+                                id="task-search" placeholder="Task or owner"></div><button type="button"
+                            class="button primary" id="create-task">Create task</button>
+                    </div>
+                    <div class="task-board-wrap" tabindex="0" role="region" aria-label="Scrollable project task board">
+                        <div class="task-board" id="task-board"></div>
+                    </div>
+                </section>
+            </main>
+            <footer class="footer">
+                <p>Browser-local demo. No messages, payments or bookings are sent.</p>
+                <p><button type="button" id="reset" class="button small">Reset demo</button> &nbsp; Template by <a
+                        href="https://uicookies.com/">uiCookies</a></p>
+            </footer>
+        </div>
+    </div>
+    <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+    <script src="{{ url_for('static', filename='js/vendor/bootstrap.bundle.min.js') }}"></script>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+
+</html>
