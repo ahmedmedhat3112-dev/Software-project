@@ -95,7 +95,9 @@
 
                     <div class="workspace-item">
 
-                        <strong>{{ workspace.workspace_name }}</strong>
+                        <a href="{{ url_for('board.workspace_boards', workspace_id=workspace.workspace_id) }}">
+                            <strong>{{ workspace.workspace_name }}</strong>
+                        </a>
                         <span>{{ workspace.role }}</span>
 
                         {% if workspace.role == 'Owner' %}
