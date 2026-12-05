@@ -231,3 +231,289 @@ class BoardRepository:
         finally:
             if conn:
                 conn.close()
+
+    def _is_workspace_owner(self, cursor, board_id, user_id):
+        cursor.execute(
+            """
+            SELECT COUNT(*)
+            FROM Boards B
+            INNER JOIN WorkspaceMembers WM
+                ON B.WorkspaceID = WM.WorkspaceID
+            WHERE B.BoardID = ?
+            AND WM.UserID = ?
+            AND WM.Role = 'Owner'
+            """,
+            (board_id, user_id)
+        )
+
+        return cursor.fetchone()[0] > 0
+
+    def add_column(self, board_id, user_id, column_name, color):
+        conn = None
+        try:
+            conn = self.database.get_connection()
+            cursor = conn.cursor()
+
+            if not self._is_workspace_owner(cursor, board_id, user_id):
+                return False, "Only the Workspace Owner can manage columns."
+
+            cursor.execute(
+                """
+                SELECT ISNULL(MAX(Position), 0) + 1
+                FROM KanbanColumns
+                WHERE BoardID = ?
+                """,
+                (board_id,)
+            )
+            position = cursor.fetchone()[0]
+
+            cursor.execute(
+                """
+                INSERT INTO KanbanColumns
+                (BoardID, ColumnName, Color, Position)
+                VALUES (?, ?, ?, ?)
+                """,
+                (board_id, column_name, color, position)
+            )
+
+            conn.commit()
+            return True, "Column added successfully."
+
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            print("Add Column Error:", e)
+            return False, "Failed to add column."
+
+        finally:
+            if conn:
+                conn.close()
+
+    def update_column(self, column_id, user_id, column_name, color):
+        conn = None
+        try:
+            conn = self.database.get_connection()
+            cursor = conn.cursor()
+
+            cursor.execute(
+                """
+                SELECT BoardID
+                FROM KanbanColumns
+                WHERE ColumnID = ?
+                """,
+                (column_id,)
+            )
+            row = cursor.fetchone()
+
+            if row is None:
+                return False, "Column not found."
+
+            board_id = row[0]
+
+            if not self._is_workspace_owner(cursor, board_id, user_id):
+                return False, "Only the Workspace Owner can manage columns."
+
+            cursor.execute(
+                """
+                UPDATE KanbanColumns
+                SET ColumnName = ?, Color = ?
+                WHERE ColumnID = ?
+                """,
+                (column_name, color, column_id)
+            )
+
+            conn.commit()
+            return True, "Column updated successfully."
+
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            print("Update Column Error:", e)
+            return False, "Failed to update column."
+
+        finally:
+            if conn:
+                conn.close()
+
+    def delete_column(self, column_id, user_id):
+        conn = None
+        try:
+            conn = self.database.get_connection()
+            cursor = conn.cursor()
+
+            cursor.execute(
+                """
+                SELECT BoardID
+                FROM KanbanColumns
+                WHERE ColumnID = ?
+                """,
+                (column_id,)
+            )
+            row = cursor.fetchone()
+
+            if row is None:
+                return False, "Column not found."
+
+            board_id = row[0]
+
+            if not self._is_workspace_owner(cursor, board_id, user_id):
+                return False, "Only the Workspace Owner can manage columns."
+
+            cursor.execute(
+                """
+                DELETE FROM KanbanColumns
+                WHERE ColumnID = ?
+                """,
+                (column_id,)
+            )
+
+            cursor.execute(
+                """
+                SELECT ColumnID
+                FROM KanbanColumns
+                WHERE BoardID = ?
+                ORDER BY Position
+                """,
+                (board_id,)
+            )
+
+            column_ids = [row[0] for row in cursor.fetchall()]
+
+            # Move positions temporarily to avoid UNIQUE conflicts
+            cursor.execute(
+                """
+                UPDATE KanbanColumns
+                SET Position = Position + 100000
+                WHERE BoardID = ?
+                """,
+                (board_id,)
+            )
+
+            for position, current_column_id in enumerate(column_ids, start=1):
+                cursor.execute(
+                    """
+                    UPDATE KanbanColumns
+                    SET Position = ?
+                    WHERE ColumnID = ?
+                    """,
+                    (position, current_column_id)
+                )
+
+            conn.commit()
+            return True, "Column deleted successfully."
+
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            print("Delete Column Error:", e)
+            return False, "Failed to delete column."
+
+        finally:
+            if conn:
+                conn.close()
+
+    def reorder_columns(self, board_id, user_id, column_ids):
+        conn = None
+        try:
+            conn = self.database.get_connection()
+            cursor = conn.cursor()
+
+            if not self._is_workspace_owner(cursor, board_id, user_id):
+                return False, "Only the Workspace Owner can manage columns."
+
+            cursor.execute(
+                """
+                SELECT ColumnID
+                FROM KanbanColumns
+                WHERE BoardID = ?
+                """,
+                (board_id,)
+            )
+
+            existing_ids = {row[0] for row in cursor.fetchall()}
+
+            if len(column_ids) != len(existing_ids) or set(column_ids) != existing_ids:
+                return False, "Invalid column order."
+
+            # Temporary positions prevent UNIQUE constraint conflicts
+            cursor.execute(
+                """
+                UPDATE KanbanColumns
+                SET Position = Position + 100000
+                WHERE BoardID = ?
+                """,
+                (board_id,)
+            )
+
+            for position, column_id in enumerate(column_ids, start=1):
+                cursor.execute(
+                    """
+                    UPDATE KanbanColumns
+                    SET Position = ?
+                    WHERE ColumnID = ? AND BoardID = ?
+                    """,
+                    (position, column_id, board_id)
+                )
+
+            conn.commit()
+            return True, "Columns reordered successfully."
+
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            print("Reorder Columns Error:", e)
+            return False, "Failed to reorder columns."
+
+        finally:
+            if conn:
+                conn.close()
+    def update_wip_limit(self, column_id, user_id, wip_limit):
+        conn = None
+        try:
+            conn = self.database.get_connection()
+            cursor = conn.cursor()
+
+            cursor.execute(
+                """
+                SELECT BoardID
+                FROM KanbanColumns
+                WHERE ColumnID = ?
+                """,
+                (column_id,)
+            )
+
+            row = cursor.fetchone()
+
+            if row is None:
+                return False, "Column not found."
+
+            board_id = row[0]
+
+            if not self._is_workspace_owner(cursor, board_id, user_id):
+                return False, "Only the Workspace Owner can manage WIP limits."
+
+            if wip_limit is not None:
+                if isinstance(wip_limit, bool) or not isinstance(wip_limit, int) or wip_limit <= 0:
+                    return False, "WIP Limit must be a positive number."
+
+            cursor.execute(
+                """
+                UPDATE KanbanColumns
+                SET WIPLimit = ?
+                WHERE ColumnID = ?
+                """,
+                (wip_limit, column_id)
+            )
+
+            conn.commit()
+            return True, "WIP Limit updated successfully."
+
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            print("Update WIP Limit Error:", e)
+            return False, "Failed to update WIP Limit."
+
+        finally:
+            if conn:
+                conn.close()

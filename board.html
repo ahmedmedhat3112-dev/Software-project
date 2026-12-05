@@ -1,137 +1,291 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>{{ board.board_name }} - TaskHarbor</title>
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/vendor/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/vendor/bootstrap.min.css') }}">
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <body>
 
-<div class="container-fluid py-4">
+    <div class="container-fluid py-4">
 
-    <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <a href="{{ url_for('board.workspace_boards', workspace_id=board.workspace_id) }}">
+                    ← Back to Workspace
+                </a>
 
-        <div>
-            <a href="{{ url_for('board.workspace_boards', workspace_id=board.workspace_id) }}">
-                ← Back to Workspace
-            </a>
+                <h2 class="mt-3">{{ board.board_name }}</h2>
 
-            <h2 class="mt-3">{{ board.board_name }}</h2>
+                <p class="text-muted">
+                    {{ board.description or 'No description provided.' }}
+                </p>
+            </div>
 
-            <p class="text-muted">
-                {{ board.description or 'No description provided.' }}
-            </p>
-        </div>
-
-        <div>
             <span class="text-muted">
                 Welcome, {{ user_name }}
             </span>
         </div>
 
-    </div>
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }}">
+            {{ message }}
+        </div>
+        {% endfor %}
+        {% endwith %}
 
-    <!-- Board Statistics -->
-    <div class="row mb-4">
+        <!-- Board Statistics -->
+        <div class="row mb-4">
 
-        <div class="col-md-3 mb-3">
-            <div class="card p-3">
-                <h6>Open Work</h6>
-                <h3 id="open-count">0</h3>
+            <div class="col-md-3 mb-3">
+                <div class="card p-3">
+                    <h6>Open Work</h6>
+                    <h3 id="open-count">0</h3>
+                </div>
             </div>
-        </div>
 
-        <div class="col-md-3 mb-3">
-            <div class="card p-3">
-                <h6>In Progress</h6>
-                <h3 id="progress-count">0</h3>
+            <div class="col-md-3 mb-3">
+                <div class="card p-3">
+                    <h6>In Progress</h6>
+                    <h3 id="progress-count">0</h3>
+                </div>
             </div>
-        </div>
 
-        <div class="col-md-3 mb-3">
-            <div class="card p-3">
-                <h6>Completed</h6>
-                <h3 id="completed-count">0</h3>
+            <div class="col-md-3 mb-3">
+                <div class="card p-3">
+                    <h6>Completed</h6>
+                    <h3 id="completed-count">0</h3>
+                </div>
             </div>
-        </div>
 
-        <div class="col-md-3 mb-3">
-            <div class="card p-3">
-                <h6>Overdue</h6>
-                <h3 id="overdue-count">0</h3>
+            <div class="col-md-3 mb-3">
+                <div class="card p-3">
+                    <h6>Overdue</h6>
+                    <h3 id="overdue-count">0</h3>
+                </div>
             </div>
+
         </div>
 
-    </div>
+        <!-- Board Actions -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
 
-    <!-- Board Actions -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+            <input type="text" id="task-search" class="form-control" style="max-width: 250px;"
+                placeholder="Find Tasks...">
 
-        <div>
-            <input type="text"
-                   id="task-search"
-                   class="form-control"
-                   placeholder="Find Tasks...">
+            <button type="button" class="btn btn-primary" disabled title="Task creation will be connected in FR-07">
+                Create Task
+            </button>
+
         </div>
 
-        <button type="button"
-                class="btn btn-primary"
-                disabled
-                title="Task creation will be connected in FR-07">
-            Create Task
-        </button>
+        {% if is_owner %}
 
-    </div>
+        <!-- Add Column -->
+        <div class="card p-3 mb-4">
 
-    <!-- Kanban Columns -->
-    <div class="row">
+            <h5 class="mb-3">Manage Columns</h5>
 
-        {% for column in board.columns %}
+            <form method="POST" action="{{ url_for('board.add_column', board_id=board.board_id) }}"
+                class="row g-2 align-items-end">
 
-        <div class="col-md-4 col-lg-3 mb-4">
+                <div class="col-md-5">
+                    <label class="form-label">Column Name</label>
+                    <input type="text" name="column_name" class="form-control" maxlength="100" required>
+                </div>
 
-            <div class="card h-100">
+                <div class="col-md-3">
+                    <label class="form-label">Column Color</label>
+                    <input type="color" name="color" class="form-control form-control-color" value="#6c757d">
+                </div>
 
-                <div class="card-header d-flex justify-content-between align-items-center">
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-success">
+                        Add Column
+                    </button>
+                </div>
 
-                    <strong>{{ column.column_name }}</strong>
+            </form>
 
-                    {% if column.wip_limit %}
+        </div>
+
+        {% endif %}
+
+        <!-- Kanban Columns -->
+        <div class="row" id="columns-container">
+
+            {% for column in board.columns %}
+
+            <div class="col-md-4 col-lg-3 mb-4 column-item" data-column-id="{{ column.column_id }}">
+
+                <div class="card h-100">
+
+                    <div class="card-header d-flex justify-content-between align-items-center"
+                        data-column-color="{{ column.color or '#6c757d' }}">
+
+                        <strong>{{ column.column_name }}</strong>
+
+                        {% if column.wip_limit is not none %}
                         <span class="badge bg-secondary">
                             WIP: {{ column.wip_limit }}
                         </span>
-                    {% endif %}
+                        {% else %}
+                        <span class="badge bg-light text-dark">
+                            No WIP Limit
+                        </span>
+                        {% endif %}
 
-                </div>
+                    </div>
 
-                <div class="card-body">
+                    <div class="card-body">
+                        {% if is_owner %}
 
-                    <div class="text-center text-muted py-4">
-                        No tasks yet
+                        <form method="POST" action="{{ url_for('board.update_wip_limit', column_id=column.column_id) }}"
+                            class="mb-3">
+
+                            <input type="hidden" name="board_id" value="{{ board.board_id }}">
+
+                            <label class="form-label">WIP Limit</label>
+
+                            <input type="number" name="wip_limit" class="form-control mb-2" min="1"
+                                placeholder="Leave empty for no limit"
+                                value="{{ column.wip_limit if column.wip_limit is not none else '' }}">
+
+                            <button type="submit" class="btn btn-sm btn-success">
+                                Save WIP Limit
+                            </button>
+
+                        </form>
+
+                        {% endif %}
+                        <div class="text-center text-muted py-4">
+                            No tasks yet
+                        </div>
+
+                        {% if is_owner %}
+
+                        <hr>
+
+                        <!-- Update Column -->
+                        <form method="POST" action="{{ url_for('board.update_column', column_id=column.column_id) }}"
+                            class="mb-3">
+
+                            <input type="hidden" name="board_id" value="{{ board.board_id }}">
+
+                            <label class="form-label">Rename Column</label>
+
+                            <input type="text" name="column_name" class="form-control mb-2"
+                                value="{{ column.column_name }}" maxlength="100" required>
+
+                            <label class="form-label">Change Color</label>
+
+                            <input type="color" name="color" class="form-control form-control-color mb-2"
+                                value="{{ column.color or '#6c757d' }}">
+
+                            <button type="submit" class="btn btn-sm btn-primary">
+                                Save Changes
+                            </button>
+
+                        </form>
+
+                        <!-- Delete Column -->
+                        <form method="POST" action="{{ url_for('board.delete_column', column_id=column.column_id) }}"
+                            onsubmit="return confirm('Delete this column?');">
+
+                            <input type="hidden" name="board_id" value="{{ board.board_id }}">
+
+                            <button type="submit" class="btn btn-sm btn-danger">
+                                Delete Column
+                            </button>
+
+                        </form>
+
+                        <!-- Reorder Controls -->
+                        <div class="mt-3 d-flex gap-2">
+
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                onclick="moveColumn(this, -1)">
+                                ↑ Move Left
+                            </button>
+
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                onclick="moveColumn(this, 1)">
+                                ↓ Move Right
+                            </button>
+
+                        </div>
+
+                        {% endif %}
+
                     </div>
 
                 </div>
 
             </div>
 
+            {% endfor %}
+
         </div>
 
-        {% endfor %}
+        {% if is_owner %}
+        <form id="reorder-form" method="POST" action="{{ url_for('board.reorder_columns', board_id=board.board_id) }}">
+
+            <button type="submit" class="btn btn-primary">
+                Save Column Order
+            </button>
+
+        </form>
+        {% endif %}
 
     </div>
 
-</div>
+    {% if is_owner %}
+    <script>
+        function moveColumn(button, direction) {
+            const current = button.closest(".column-item");
+            const container = document.getElementById("columns-container");
 
+            if (direction === -1 && current.previousElementSibling) {
+                container.insertBefore(current, current.previousElementSibling);
+            }
+
+            if (direction === 1 && current.nextElementSibling) {
+                container.insertBefore(current.nextElementSibling, current);
+            }
+        }
+
+        document.getElementById("reorder-form").addEventListener("submit", function () {
+            this.querySelectorAll('input[name="column_ids"]').forEach(
+                input => input.remove()
+            );
+
+            document.querySelectorAll(".column-item").forEach(column => {
+                const input = document.createElement("input");
+
+                input.type = "hidden";
+                input.name = "column_ids";
+                input.value = column.dataset.columnId;
+
+                this.appendChild(input);
+            });
+        });
+    </script>
+    {% endif %}
+    <script>
+        document.querySelectorAll("[data-column-color]").forEach(element => {
+            element.style.borderTop = "4px solid " + element.dataset.columnColor;
+        });
+    </script>
 </body>
-</html>
 
+</html>
