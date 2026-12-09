@@ -105,14 +105,12 @@ def create_board(workspace_id):
     )
 
 
-
 @board_bp.route("/board/<int:board_id>")
 def board_details(board_id):
     if "user_id" not in session:
         return redirect("/")
 
     repo = RepositoryFactory.get_repository("board")
-    workspace_repo = RepositoryFactory.get_repository("workspace")
 
     board = repo.get_by_id(board_id, session["user_id"])
 
@@ -120,144 +118,8 @@ def board_details(board_id):
         flash("Board not found or access denied.", "error")
         return redirect(url_for("auth.dashboard"))
 
-    members = workspace_repo.get_members(
-        board["workspace_id"],
-        session["user_id"]
-    )
-
-    is_owner = any(
-        member["user_id"] == session["user_id"]
-        and member["role"] == "Owner"
-        for member in members
-    )
-
     return render_template(
         "project/board.html",
         board=board,
-        user_name=session["user_name"],
-        is_owner=is_owner
+        user_name=session["user_name"]
     )
-
-
-@board_bp.route("/board/<int:board_id>/column/add", methods=["POST"])
-def add_column(board_id):
-    if "user_id" not in session:
-        return redirect("/")
-
-    column_name = request.form.get("column_name", "").strip()
-    color = request.form.get("color", "#6c757d").strip()
-
-    if not column_name:
-        flash("Column name is required.", "error")
-        return redirect(url_for("board.board_details", board_id=board_id))
-
-    repo = RepositoryFactory.get_repository("board")
-    success, message = repo.add_column(
-        board_id, session["user_id"], column_name, color
-    )
-
-    flash(message, "success" if success else "error")
-    return redirect(url_for("board.board_details", board_id=board_id))
-
-
-@board_bp.route("/board/column/<int:column_id>/update", methods=["POST"])
-def update_column(column_id):
-    if "user_id" not in session:
-        return redirect("/")
-
-    column_name = request.form.get("column_name", "").strip()
-    color = request.form.get("color", "#6c757d").strip()
-    board_id = request.form.get("board_id", type=int)
-
-    if not board_id or not column_name:
-        flash("Invalid column data.", "error")
-        return redirect(url_for("auth.dashboard"))
-
-    repo = RepositoryFactory.get_repository("board")
-    success, message = repo.update_column(
-        column_id, session["user_id"], column_name, color
-    )
-
-    flash(message, "success" if success else "error")
-    return redirect(url_for("board.board_details", board_id=board_id))
-
-
-@board_bp.route("/board/column/<int:column_id>/delete", methods=["POST"])
-def delete_column(column_id):
-    if "user_id" not in session:
-        return redirect("/")
-
-    board_id = request.form.get("board_id", type=int)
-
-    if not board_id:
-        return redirect(url_for("auth.dashboard"))
-
-    repo = RepositoryFactory.get_repository("board")
-    success, message = repo.delete_column(
-        column_id, session["user_id"]
-    )
-
-    flash(message, "success" if success else "error")
-    return redirect(url_for("board.board_details", board_id=board_id))
-
-
-@board_bp.route("/board/<int:board_id>/columns/reorder", methods=["POST"])
-def reorder_columns(board_id):
-    if "user_id" not in session:
-        return redirect("/")
-
-    try:
-        column_ids = [
-            int(value)
-            for value in request.form.getlist("column_ids")
-        ]
-    except ValueError:
-        flash("Invalid column order.", "error")
-        return redirect(url_for("board.board_details", board_id=board_id))
-
-    repo = RepositoryFactory.get_repository("board")
-    success, message = repo.reorder_columns(
-        board_id, session["user_id"], column_ids
-    )
-
-    flash(message, "success" if success else "error")
-    return redirect(url_for("board.board_details", board_id=board_id))
-@board_bp.route("/board/column/<int:column_id>/wip", methods=["POST"])
-def update_wip_limit(column_id):
-    if "user_id" not in session:
-        return redirect("/")
-
-    board_id = request.form.get("board_id")
-
-    if not board_id:
-        flash("Invalid board.", "error")
-        return redirect(url_for("auth.dashboard"))
-
-    try:
-        board_id = int(board_id)
-
-        wip_value = request.form.get("wip_limit", "").strip()
-
-        if wip_value == "":
-            wip_limit = None
-        else:
-            wip_limit = int(wip_value)
-
-            if wip_limit <= 0:
-                raise ValueError
-
-    except ValueError:
-        flash("WIP Limit must be a positive number or empty.", "error")
-        return redirect(url_for("board.board_details", board_id=board_id))
-
-    repo = RepositoryFactory.get_repository("board")
-
-    success, message = repo.update_wip_limit(
-        column_id,
-        session["user_id"],
-        wip_limit
-    )
-
-    flash(message, "success" if success else "error")
-
-    return redirect(url_for("board.board_details", board_id=board_id))
