@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ workspace.workspace_name }} - Boards</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/vendor/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .boards-container {
+            max-width: 1100px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+
+        .board-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 18px;
+            transition: 0.2s;
+        }
+
+        .board-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 18px rgba(0,0,0,0.08);
+        }
+
+        .board-card a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .board-visibility {
+            font-size: 13px;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: #eef2ff;
+            color: #4338ca;
+        }
+
+        .create-box {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .members-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .member-item {
+            background: #f3f4f6;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="boards-container">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <a href="{{ url_for('auth.dashboard') }}">← My Workspaces</a>
+            <h2 class="mt-3">{{ workspace.workspace_name }}</h2>
+            <p class="text-muted">Manage your workspace boards and members.</p>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+            <div id="notif-root"></div>
+            <span class="text-muted">Welcome, {{ user_name }} ({{ role }})</span>
+        </div>
+    </div>
+
+    {% if workspace.is_archived %}
+    <div class="alert alert-secondary">
+        This workspace is archived and read-only.
+    </div>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="mb-4">
+        <h4>Workspace Members</h4>
+
+        <div class="members-list">
+            {% for member in members %}
+                <div class="member-item">
+                    <strong>{{ member.full_name if member.full_name is defined else member['full_name'] }}</strong>
+                    <span class="text-muted">
+                        ({{ member.role if member.role is defined else member['role'] }})
+                    </span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <hr>
+
+    {% if can_manage %}
+    <div class="create-box">
+        <h4 class="mb-3">Create New Board</h4>
+
+        <form method="POST"
+              action="{{ url_for('board.create_board', workspace_id=workspace.workspace_id) }}">
+
+            <div class="mb-3">
+                <label class="form-label">Board Name</label>
+                <input type="text"
+                       name="board_name"
+                       class="form-control"
+                       maxlength="100"
+                       placeholder="Enter board name"
+                       required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Description</label>
+                <textarea name="description"
+                          class="form-control"
+                          maxlength="500"
+                          rows="3"
+                          placeholder="Describe your board"></textarea>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Sprint start date</label>
+                    <input type="date" name="sprint_start_date" class="form-control">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Sprint end date</label>
+                    <input type="date" name="sprint_end_date" class="form-control">
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Visibility</label>
+                <select name="visibility" class="form-select">
+                    <option value="Public">Public - all workspace members</option>
+                    <option value="Private">Private - only the people selected below</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Members with access (Private boards)</label>
+                <select name="member_ids" class="form-select" multiple size="4">
+                    {% for member in members %}
+                    <option value="{{ member.user_id }}">
+                        {{ member.full_name }} ({{ member.role }})
+                    </option>
+                    {% endfor %}
+                </select>
+                <small class="text-muted">Hold Ctrl to select several. You always keep access.</small>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Board Template</label>
+                <select name="template_type" class="form-select">
+                    {% for template in templates %}
+                    <option value="{{ template }}">{{ template }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Create Board
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4>Workspace Boards</h4>
+        <span class="text-muted">{{ boards|length }} Boards</span>
+    </div>
+
+    {% if boards %}
+        {% for board in boards %}
+            <div class="board-card">
+                <a href="{{ url_for('board.board_details', board_id=board.board_id) }}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5>{{ board.board_name }}</h5>
+                        <span class="board-visibility">
+                            {{ board.visibility }}
+                        </span>
+                    </div>
+
+                    <p class="text-muted mb-2">
+                        {{ board.description or 'No description provided.' }}
+                    </p>
+
+                    <small class="text-muted">
+                        Template: {{ board.template_type }}
+                        {% if board.sprint_start_date or board.sprint_end_date %}
+                        &middot; Sprint:
+                        {{ board.sprint_start_date or '?' }} &rarr; {{ board.sprint_end_date or '?' }}
+                        {% endif %}
+                    </small>
+                </a>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="text-center p-5">
+            <h5>No Boards Yet</h5>
+            <p class="text-muted">
+                Create your first board to start managing tasks.
+            </p>
+        </div>
+    {% endif %}
+
+</div>
+
+<script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+</body>
+</html>
