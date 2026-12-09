@@ -60,7 +60,7 @@
         <div class="content">
             <header class="topbar"><span class="trail">uiCookies Lab <span aria-hidden="true">/</span> Project
                     board</span>
-                <div class="top-actions"><span class="demo-label">Fictional data</span><button id="theme" type="button"
+                <div class="top-actions"><div id="notif-root"></div><span class="demo-label">Fictional data</span><button id="theme" type="button"
                         aria-pressed="false">Dark mode</button><span class="avatar">{{ user_name }}</span>
                 </div>
             </header>
@@ -79,12 +79,15 @@
 
                     <form action="{{ url_for('workspace.create_workspace') }}" method="POST">
 
-                        <input type="text" name="workspace_name" placeholder="Enter Workspace Name" required>
+                        <input type="text" name="workspace_name" placeholder="Workspace name" maxlength="100" required>
+                        <input type="text" name="description" placeholder="Description (optional)" maxlength="500">
+                        <input type="text" name="slug" placeholder="URL name, e.g. design-group-4 (optional)"
+                            maxlength="100">
                         <button type="submit" class="button primary">Create Workspace</button>
-
 
                     </form>
                 </div>
+
                 <div class="workspace-list">
                     <h3>Your Workspaces</h3>
 
@@ -92,32 +95,127 @@
 
                     {% for workspace in workspaces %}
 
+                    {% set actor = workspace.role %}
+
                     <div class="workspace-item">
 
-                        <strong>{{ workspace.workspace_name }}</strong>
-
-                        <span>{{ workspace.role }}</span>
-
-                        {% if workspace.role == 'Owner' %}
-
-                        <form action="{{ url_for('workspace.update_workspace') }}" method="POST">
-
-                            <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
-
-                            <input type="text" name="workspace_name" value="{{ workspace.workspace_name }}" required>
-
-                            <button type="submit">Update</button>
-
-                        </form>
-                        <form action="{{ url_for('workspace.delete_workspace') }}" method="POST"
-                            onsubmit="return confirm('Are you sure you want to delete this Workspace?');">
-
-                            <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
-
-                            <button type="submit">Delete</button>
-
-                        </form>
+                        <a href="{{ url_for('board.workspace_boards', workspace_id=workspace.workspace_id) }}">
+                            <strong>{{ workspace.workspace_name }}</strong>
+                        </a>
+                        <span class="badge bg-primary">{{ workspace.role }}</span>
+                        {% if workspace.is_archived %}
+                        <span class="badge bg-secondary">Archived (read-only)</span>
                         {% endif %}
+
+                        {% if workspace.description %}
+                        <p class="mb-1">{{ workspace.description }}</p>
+                        {% endif %}
+                        {% if workspace.slug %}
+                        <small class="text-muted">URL name: {{ workspace.slug }}</small>
+                        {% endif %}
+
+                        {% if actor == 'Owner' %}
+
+                        <details class="my-2">
+                            <summary>Workspace settings</summary>
+
+                            <form action="{{ url_for('workspace.update_workspace') }}" method="POST">
+                                <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
+                                <input type="text" name="workspace_name" value="{{ workspace.workspace_name }}"
+                                    maxlength="100" required>
+                                <input type="text" name="description" value="{{ workspace.description or '' }}"
+                                    placeholder="Description" maxlength="500">
+                                <input type="text" name="slug" value="{{ workspace.slug or '' }}"
+                                    placeholder="URL name" maxlength="100">
+                                <button type="submit">Update</button>
+                            </form>
+
+                            <form action="{{ url_for('workspace.archive_workspace') }}" method="POST"
+                                onsubmit="return confirm('{{ 'Restore this Workspace?' if workspace.is_archived else 'Archive this Workspace? It becomes read-only.' }}');">
+                                <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
+                                <input type="hidden" name="archived" value="{{ 0 if workspace.is_archived else 1 }}">
+                                <button type="submit">{{ 'Restore' if workspace.is_archived else 'Archive' }}</button>
+                            </form>
+
+                            <form action="{{ url_for('workspace.delete_workspace') }}" method="POST"
+                                onsubmit="return confirm('Permanently delete this Workspace with all its boards and tasks?');">
+                                <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
+                                <button type="submit">Delete permanently</button>
+                            </form>
+                        </details>
+
+                        {% endif %}
+
+                        <!-- Workspace Members -->
+                        <div class="members-section">
+
+                            <h4>Workspace Members</h4>
+
+                            {% if actor == 'Owner' and not workspace.is_archived %}
+
+                            <form action="{{ url_for('workspace.invite_member') }}" method="POST">
+
+                                <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
+
+                                <input type="email" name="member_email" placeholder="Invite by email" required>
+
+                                <select name="role">
+                                    <option value="Contributor">Contributor</option>
+                                    <option value="Manager">Manager</option>
+                                    <option value="Guest">Guest (read-only)</option>
+                                </select>
+
+                                <button type="submit">Send Invitation</button>
+                            </form>
+
+                            {% endif %}
+
+                            {% for member in workspace.members %}
+
+                            {% set editable = (actor == 'Owner' and member.role != 'Owner')
+                               or (actor == 'Manager' and member.role in ['Contributor', 'Guest']) %}
+                            {% set choices = ['Manager', 'Contributor', 'Guest'] if actor == 'Owner'
+                               else ['Contributor', 'Guest'] %}
+
+                            <div class="member-item">
+
+                                <span>
+                                    {{ member.full_name }} -
+                                    {{ member.email }} -
+                                    <strong>{{ member.role }}</strong>
+                                </span>
+
+                                {% if editable and not workspace.is_archived %}
+
+                                <form action="{{ url_for('workspace.change_role') }}" method="POST">
+                                    <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
+                                    <input type="hidden" name="member_id" value="{{ member.user_id }}">
+                                    <select name="role">
+                                        {% for choice in choices %}
+                                        <option value="{{ choice }}" {{ 'selected' if choice == member.role }}>{{ choice }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit">Change role</button>
+                                </form>
+
+                                <form action="{{ url_for('workspace.remove_member') }}" method="POST"
+                                    onsubmit="return confirm('Remove this member?');">
+
+                                    <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
+
+                                    <input type="hidden" name="member_id" value="{{ member.user_id }}">
+
+                                    <button type="submit">Remove</button>
+                                </form>
+
+                                {% endif %}
+
+                            </div>
+
+                            {% endfor %}
+
+                        </div>
 
                     </div>
 
@@ -130,6 +228,7 @@
                     {% endif %}
 
                 </div>
+
 
                 <noscript>
                     <div class="notice">Enable JavaScript to use this interactive front-end demo. Downloaded files can
@@ -167,6 +266,7 @@
     <script src="{{ url_for('static', filename='js/vendor/bootstrap.bundle.min.js') }}"></script>
 
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
 </body>
 
 </html>
