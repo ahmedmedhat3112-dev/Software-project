@@ -1,6 +1,6 @@
-
 from repositories.user_repository import UserRepository
 from repositories.workspace_repository import WorkspaceRepository
+from repositories.board_repository import BoardRepository
 
 
 class RepositoryFactory:
@@ -13,5 +13,9 @@ class RepositoryFactory:
 
         elif entity_type == "workspace":
             return WorkspaceRepository()
+        elif entity_type == "board":
+           return BoardRepository()
+
 
         raise ValueError("Unknown repository type")
+

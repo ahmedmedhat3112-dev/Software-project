@@ -78,10 +78,17 @@
             <p class="text-muted">Manage your workspace boards and members.</p>
         </div>
 
-        <div>
-            <span class="text-muted">Welcome, {{ user_name }}</span>
+        <div class="d-flex align-items-center gap-3">
+            <div id="notif-root"></div>
+            <span class="text-muted">Welcome, {{ user_name }} ({{ role }})</span>
         </div>
     </div>
+
+    {% if workspace.is_archived %}
+    <div class="alert alert-secondary">
+        This workspace is archived and read-only.
+    </div>
+    {% endif %}
 
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
@@ -108,7 +115,7 @@
 
     <hr>
 
-    {% if is_owner %}
+    {% if can_manage %}
     <div class="create-box">
         <h4 class="mb-3">Create New Board</h4>
 
@@ -134,20 +141,43 @@
                           placeholder="Describe your board"></textarea>
             </div>
 
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Sprint start date</label>
+                    <input type="date" name="sprint_start_date" class="form-control">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Sprint end date</label>
+                    <input type="date" name="sprint_end_date" class="form-control">
+                </div>
+            </div>
+
             <div class="mb-3">
                 <label class="form-label">Visibility</label>
                 <select name="visibility" class="form-select">
-                    <option value="Public">Public - Workspace members</option>
-                    <option value="Private">Private - Creator only</option>
+                    <option value="Public">Public - all workspace members</option>
+                    <option value="Private">Private - only the people selected below</option>
                 </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Members with access (Private boards)</label>
+                <select name="member_ids" class="form-select" multiple size="4">
+                    {% for member in members %}
+                    <option value="{{ member.user_id }}">
+                        {{ member.full_name }} ({{ member.role }})
+                    </option>
+                    {% endfor %}
+                </select>
+                <small class="text-muted">Hold Ctrl to select several. You always keep access.</small>
             </div>
 
             <div class="mb-3">
                 <label class="form-label">Board Template</label>
                 <select name="template_type" class="form-select">
-                    <option value="Standard Software Agile">
-                        Standard Software Agile
-                    </option>
+                    {% for template in templates %}
+                    <option value="{{ template }}">{{ template }}</option>
+                    {% endfor %}
                 </select>
             </div>
 
@@ -180,6 +210,10 @@
 
                     <small class="text-muted">
                         Template: {{ board.template_type }}
+                        {% if board.sprint_start_date or board.sprint_end_date %}
+                        &middot; Sprint:
+                        {{ board.sprint_start_date or '?' }} &rarr; {{ board.sprint_end_date or '?' }}
+                        {% endif %}
                     </small>
                 </a>
             </div>
@@ -195,5 +229,6 @@
 
 </div>
 
+<script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
 </body>
 </html>
