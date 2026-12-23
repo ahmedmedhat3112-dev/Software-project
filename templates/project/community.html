@@ -1,0 +1,79 @@
+{% extends "project/_p5_base.html" %}
+{% block title %}Community{% endblock %}
+{% block content %}
+<h1 class="h4">My community</h1>
+<p class="text-muted">Your handle: <strong>@{{ my_handle }}</strong></p>
+{% for message in get_flashed_messages() %}<div class="alert alert-info" role="status">{{ message }}</div>{% endfor %}
+
+{% macro action(url, user_id, label, style, extra='', confirm='') %}
+<form method="post" action="{{ url }}" class="d-inline" {% if confirm %}data-confirm="{{ confirm }}" onsubmit="return confirm(this.dataset.confirm)"{% endif %}>
+  <input type="hidden" name="user_id" value="{{ user_id }}">
+  {% if extra %}<input type="hidden" name="action" value="{{ extra }}">{% endif %}
+  <button class="btn btn-sm {{ style }}">{{ label }}</button>
+</form>
+{% endmacro %}
+
+<section class="card mb-3"><div class="card-body">
+  <h2 class="h6">Add a friend</h2>
+  <form method="get" class="d-flex gap-2">
+    <label class="visually-hidden" for="find">Handle, name or exact email</label>
+    <input class="form-control" id="find" name="find" value="{{ find }}" minlength="2" required placeholder="@handle, name or exact email">
+    <button class="btn btn-primary">Search</button>
+  </form>
+  {% if find %}
+  <ul class="list-group list-group-flush mt-2">
+    {% for person in results %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+      <span>{{ person.full_name }}{% if person.handle %} <small class="text-muted">@{{ person.handle }}</small>{% endif %}</span>
+      {% if person.relation == 'none' %}{{ action('/community/request', person.user_id, 'Add Friend', 'btn-primary') }}
+      {% elif person.relation == 'sent' %}<span class="badge text-bg-secondary">Request Sent</span>
+      {% elif person.relation == 'received' %}<span class="badge text-bg-warning">Sent you a request</span>
+      {% else %}<span class="badge text-bg-success">Friends</span>{% endif %}
+    </li>
+    {% else %}<li class="list-group-item text-muted">No users found.</li>{% endfor %}
+  </ul>
+  {% endif %}
+</div></section>
+
+{% if incoming or outgoing %}
+<section class="card mb-3"><div class="card-body">
+  <h2 class="h6">Requests</h2>
+  <ul class="list-group list-group-flush">
+    {% for person in incoming %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+      <span>{{ person.full_name }} wants to be your friend</span>
+      <span>{{ action('/community/respond', person.user_id, 'Accept', 'btn-success', 'accept') }}
+            {{ action('/community/respond', person.user_id, 'Decline', 'btn-outline-secondary', 'decline') }}</span>
+    </li>
+    {% endfor %}
+    {% for person in outgoing %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+      <span>Waiting for {{ person.full_name }}</span>
+      {{ action('/community/cancel', person.user_id, 'Cancel', 'btn-outline-secondary') }}
+    </li>
+    {% endfor %}
+  </ul>
+</div></section>
+{% endif %}
+
+<section class="card"><div class="card-body">
+  <h2 class="h6">Friends ({{ friends|length }})</h2>
+  <form method="get" class="d-flex gap-2 mb-2">
+    <label class="visually-hidden" for="q">Search my community</label>
+    <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Search my community">
+    <button class="btn btn-outline-primary">Filter</button>
+  </form>
+  <ul class="list-group list-group-flush">
+    {% for person in friends %}
+    <li class="list-group-item d-flex flex-wrap gap-2 justify-content-between align-items-center">
+      <span>{{ person.full_name }} <small class="text-muted">@{{ person.handle }}</small></span>
+      <span class="d-flex flex-wrap gap-2">
+        {{ action('/community/remove', person.user_id, 'Remove', 'btn-outline-danger', '', 'Remove ' ~ person.full_name ~ ' from your community?') }}
+      </span>
+    </li>
+    {% else %}
+    <li class="list-group-item text-muted">{% if q %}No friend matches your search.{% else %}Your community is empty. <a href="#find">Add Friend</a>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</div></section>
+{% endblock %}

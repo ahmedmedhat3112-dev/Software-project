@@ -1,0 +1,20 @@
+{% extends "project/_p5_base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3">
+  <h2 class="h5 mb-0 me-auto">Notifications <span class="badge text-bg-primary" id="unread-badge">{{ unread }}</span></h2>
+  <button class="btn btn-outline-secondary btn-sm" id="read-all">Mark all as read</button>
+</div>
+<ul class="list-group" id="notification-list">
+  {% for n in notifications %}
+  <li class="list-group-item d-flex justify-content-between {{ '' if n.is_read else 'list-group-item-primary' }}" data-id="{{ n.notification_id }}">
+    <span>
+      {% if n.link_url %}<a href="{{ n.link_url }}">{{ n.message }}</a>{% else %}{{ n.message }}{% endif %}
+      <small class="text-muted d-block">{{ n.type }} &middot; {{ n.created_at.strftime('%Y-%m-%d %H:%M') if n.created_at }}</small>
+    </span>
+    {% if not n.is_read %}<button class="btn btn-sm btn-outline-secondary js-read">Mark read</button>{% endif %}
+  </li>
+  {% else %}<li class="list-group-item text-muted">You are all caught up.</li>{% endfor %}
+</ul>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/notifications_page.js') }}"></script>{% endblock %}

@@ -2,6 +2,7 @@ from werkzeug.security import check_password_hash
 from flask import session, redirect, url_for
 from flask import Blueprint, request, render_template
 from repositories.repository_factory import RepositoryFactory
+from services.permissions import is_admin
 from models.User import User
 import re
 
@@ -31,19 +32,11 @@ def register():
             register_error="Invalid email address."
         )
 
-    # Validate password (FR-01: 8+ chars, letters, numbers, special character)
-    if (
-        len(password) < 8
-        or not re.search(r"[A-Za-z]", password)
-        or not re.search(r"\d", password)
-        or not re.search(r"[^A-Za-z0-9]", password)
-    ):
+    # Validate password
+    if len(password) < 8:
         return render_template(
            "users/Register.html",
-            register_error=(
-                "Password must be at least 8 characters and contain "
-                "letters, numbers and a special character."
-            )
+            register_error="Password must be at least 8 characters."
         )
 
     # Confirm password
@@ -113,17 +106,8 @@ def login():
 
         if user and check_password_hash(user.password_hash, password):
 
-            pending_invite = session.get("pending_invite")
-
-            session.clear()
             session["user_id"] = user.user_id
             session["user_name"] = user.full_name
-
-            # an invitation link opened before logging in
-            if pending_invite:
-                return redirect(
-                    url_for("workspace.accept_invite", token=pending_invite)
-                )
 
             return redirect(url_for("auth.dashboard"))
 
@@ -151,10 +135,12 @@ def dashboard():
 
     workspaces = repo.get_by_user(session["user_id"])
 
+    # Admins manage members from the dashboard, so they need the list
     for workspace in workspaces:
-        workspace["members"] = repo.get_members(
-            workspace["workspace_id"], session["user_id"]
-        )
+        if is_admin(workspace["role"]):
+            workspace["members"] = repo.get_members(
+                workspace["workspace_id"], session["user_id"]
+            )
 
     return render_template(
         "users/Dashboard.html",

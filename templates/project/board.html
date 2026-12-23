@@ -25,30 +25,15 @@
 
                 <h2 class="mt-3">{{ board.board_name }}</h2>
 
-                <p class="text-muted mb-1">
+                <p class="text-muted">
                     {{ board.description or 'No description provided.' }}
                 </p>
-
-                {% if board.sprint_start_date or board.sprint_end_date %}
-                <small class="text-muted">
-                    Sprint: {{ board.sprint_start_date or '?' }} &rarr; {{ board.sprint_end_date or '?' }}
-                </small>
-                {% endif %}
             </div>
 
-            <div class="d-flex align-items-center gap-3">
-                <div id="notif-root"></div>
-                <span class="text-muted">
-                    Welcome, {{ user_name }} <span class="badge bg-primary">{{ board.role }}</span>
-                </span>
-            </div>
+            <span class="text-muted">
+                Welcome, {{ user_name }}
+            </span>
         </div>
-
-        {% if board.archived %}
-        <div class="alert alert-secondary">This workspace is archived and read-only.</div>
-        {% elif not can_edit %}
-        <div class="alert alert-secondary">You have read-only (Guest) access to this board.</div>
-        {% endif %}
 
         <!-- Flash Messages -->
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -92,8 +77,9 @@
 
         </div>
 
-        {% if can_edit %}
-        <!-- Create task -->
+        <!-- Board Actions -->
+
+        {% if can_write %}
         <div class="card p-3 mb-4">
 
             <h5 class="mb-3">Create New Task</h5>
@@ -102,7 +88,7 @@
 
                 <div class="row g-3">
 
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label">Task Title *</label>
                         <input type="text" name="title" class="form-control" maxlength="200"
                             placeholder="Enter task title" required>
@@ -114,13 +100,28 @@
                             <option value="">Select Column</option>
                             {% for column in board.columns %}
                             <option value="{{ column.column_id }}">
-                                {{ column.column_name }}{% if column.is_full %} (FULL {{ column.task_count }}/{{ column.wip_limit }}){% endif %}
+                                {{ column.column_name }}
                             </option>
                             {% endfor %}
                         </select>
                     </div>
 
-                    <div class="col-md-5">
+                    <div class="col-md-2">
+                        <label class="form-label">Priority</label>
+                        <select name="priority" class="form-select">
+                            <option value="Low">Low</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="High">High</option>
+                            <option value="Critical">Critical</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">Due Date</label>
+                        <input type="datetime-local" name="due_date" class="form-control">
+                    </div>
+
+                    <div class="col-md-12">
                         <label class="form-label">Description (Markdown)</label>
                         <textarea name="description" class="form-control" rows="3"
                             placeholder="Write task details using Markdown..."></textarea>
@@ -135,6 +136,8 @@
             </form>
 
         </div>
+        {% else %}
+        <div class="alert alert-secondary">You are a Guest on this board: read-only access.</div>
         {% endif %}
 
         <div class="mb-3">
@@ -152,27 +155,17 @@
             <form method="POST" action="{{ url_for('board.add_column', board_id=board.board_id) }}"
                 class="row g-2 align-items-end">
 
-                <div class="col-md-4">
+                <div class="col-md-5">
                     <label class="form-label">Column Name</label>
                     <input type="text" name="column_name" class="form-control" maxlength="100" required>
                 </div>
 
-                <div class="col-md-2">
+                <div class="col-md-3">
                     <label class="form-label">Column Color</label>
                     <input type="color" name="color" class="form-control form-control-color" value="#6c757d">
                 </div>
 
-                <div class="col-md-3">
-                    <label class="form-label">Position</label>
-                    <select name="insert_before" class="form-select">
-                        <option value="">At the end</option>
-                        {% for column in board.columns %}
-                        <option value="{{ column.column_id }}">Before "{{ column.column_name }}"</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="col-md-3">
+                <div class="col-md-4">
                     <button type="submit" class="btn btn-success">
                         Add Column
                     </button>
@@ -191,20 +184,20 @@
 
             <div class="col-md-4 col-lg-3 mb-4 column-item" data-column-id="{{ column.column_id }}">
 
-                <div class="card h-100 {{ 'border-danger' if column.is_full }}">
+                <div class="card h-100">
 
-                    <div class="card-header d-flex justify-content-between align-items-center {{ 'bg-danger text-white' if column.is_full }}"
+                    <div class="card-header d-flex justify-content-between align-items-center"
                         data-column-color="{{ column.color or '#6c757d' }}">
 
                         <strong>{{ column.column_name }}</strong>
 
                         {% if column.wip_limit is not none %}
-                        <span class="badge {{ 'bg-light text-danger' if column.is_full else 'bg-secondary' }}">
-                            WIP: {{ column.task_count }}/{{ column.wip_limit }}{% if column.is_full %} FULL{% endif %}
+                        <span class="badge bg-secondary">
+                            WIP: {{ column.wip_limit }}
                         </span>
                         {% else %}
                         <span class="badge bg-light text-dark">
-                            {{ column.task_count }} task(s) &middot; No WIP Limit
+                            No WIP Limit
                         </span>
                         {% endif %}
 
@@ -235,7 +228,7 @@
 
                         {% for task in column.tasks %}
 
-                        <div class="card mb-3 task-card">
+                        <div class="card mb-3 task-card{% if task.priority == 'Critical' %} border-danger border-2{% elif task.priority == 'High' %} border-warning{% endif %}">
 
                             <div class="card-body">
 
@@ -250,21 +243,31 @@
                                 </div>
 
                                 <h6 class="card-title">
+                                    {% if task.priority == 'Critical' %}<span title="Critical">&#10071;</span>{% endif %}
                                     {{ task.title }}
                                 </h6>
 
-                                <small class="text-muted d-block mb-2">
-                                    Created by {{ task.creator_name }}
-                                    {% if task.updated_at %}
-                                    &middot; edited {{ task.updated_at.strftime('%Y-%m-%d %H:%M') }}
+                                <div class="d-flex flex-wrap gap-2 mb-2">
+                                    <span class="badge {% if task.priority == 'Critical' %}text-bg-danger{% elif task.priority == 'High' %}text-bg-warning{% elif task.priority == 'Low' %}text-bg-secondary{% else %}text-bg-primary{% endif %}">
+                                        {{ task.priority or 'Medium' }}
+                                    </span>
+                                    {% if task.urgency %}
+                                    <span class="badge {% if task.urgency.level == 'overdue' %}text-bg-danger{% elif task.urgency.level == 'amber' %}text-bg-warning{% elif task.urgency.level == 'done' %}text-bg-success{% else %}text-bg-light border{% endif %}">
+                                        {{ task.urgency.label }} &middot; {{ task.due_date.strftime('%Y-%m-%d %H:%M') }}
+                                    </span>
                                     {% endif %}
-                                </small>
+                                </div>
 
                                 {% if task.description_html %}
                                 <div class="task-description">
                                     {{ task.description_html }}
                                 </div>
                                 {% endif %}
+
+                                <a class="btn btn-sm btn-outline-secondary"
+                                    href="{{ url_for('task_page.task_detail', board_id=board.board_id, task_id=task.task_id) }}">
+                                    {{ 'Open / Edit' if can_write else 'Open' }}
+                                </a>
 
                                 <hr>
 
@@ -290,48 +293,6 @@
                                     </small>
                                     {% endif %}
                                 </div>
-
-                                {% if can_edit %}
-
-                                <!-- Edit task -->
-                                <details class="mb-2">
-                                    <summary class="small">Edit task</summary>
-                                    <form method="POST"
-                                        action="{{ url_for('board.update_task', board_id=board.board_id, task_id=task.task_id) }}">
-                                        <input type="text" name="title" class="form-control form-control-sm my-2"
-                                            maxlength="200" value="{{ task.title }}" required>
-                                        <textarea name="description" class="form-control form-control-sm mb-2"
-                                            rows="4">{{ task.description or '' }}</textarea>
-                                        <button type="submit" class="btn btn-sm btn-primary">Save Task</button>
-                                    </form>
-                                </details>
-
-                                <!-- Move task (WIP limit is checked on the server) -->
-                                <details class="mb-2">
-                                    <summary class="small">Move to another column</summary>
-                                    <form method="POST"
-                                        action="{{ url_for('board.move_task', board_id=board.board_id, task_id=task.task_id) }}">
-                                        <select name="column_id" class="form-select form-select-sm my-2" required>
-                                            {% for target in board.columns if target.column_id != column.column_id %}
-                                            <option value="{{ target.column_id }}">
-                                                {{ target.column_name }}{% if target.is_full %} (FULL {{ target.task_count }}/{{ target.wip_limit }}){% endif %}
-                                            </option>
-                                            {% endfor %}
-                                        </select>
-
-                                        {% if can_manage %}
-                                        <label class="small d-block mb-2">
-                                            <input type="checkbox" name="override" value="1">
-                                            Override WIP limit
-                                        </label>
-                                        {% endif %}
-
-                                        <button type="submit" class="btn btn-sm btn-outline-primary">Move</button>
-                                    </form>
-                                </details>
-
-                                {% endif %}
-
                                 {% if can_manage %}
                                 <form method="POST" action="{{ url_for('board.assign_task',
                          board_id=board.board_id,
@@ -339,8 +300,8 @@
 
                                     <label class="form-label small">Assign Members</label>
 
-                                    <select name="assignee_ids" class="form-select form-select-sm" multiple>
-                                        {% for member in members %}
+                                    <select name="assignee_ids" class="form-select form-select-sm" multiple required>
+                                        {% for member in members if member.role != 'Guest' %}
                                         <option value="{{ member.user_id }}" {% if member.user_id in task.assignees |
                                             map(attribute='user_id' ) | list %} selected {% endif %}>
                                             {{ member.full_name }}
@@ -349,8 +310,7 @@
                                     </select>
 
                                     <small class="text-muted">
-                                        Hold Ctrl to select several. Unselecting someone removes them;
-                                        unselect everyone to clear the assignment.
+                                        Hold Ctrl to select multiple members.
                                     </small>
 
                                     <button type="submit" class="btn btn-sm btn-primary mt-2">
@@ -403,18 +363,6 @@
                             onsubmit="return confirm('Delete this column?');">
 
                             <input type="hidden" name="board_id" value="{{ board.board_id }}">
-
-                            {% if column.tasks %}
-                            <label class="form-label small">
-                                This column has {{ column.task_count }} task(s). Move them to:
-                            </label>
-                            <select name="move_to" class="form-select form-select-sm mb-2" required>
-                                <option value="">Choose a column</option>
-                                {% for target in board.columns if target.column_id != column.column_id %}
-                                <option value="{{ target.column_id }}">{{ target.column_name }}</option>
-                                {% endfor %}
-                            </select>
-                            {% endif %}
 
                             <button type="submit" class="btn btn-sm btn-danger">
                                 Delete Column
@@ -511,7 +459,6 @@
             });
         });
     </script>
-    <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
 </body>
 
 </html>

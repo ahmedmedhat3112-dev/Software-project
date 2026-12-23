@@ -21,6 +21,36 @@ body {
   color: #fff;
 }
 
+.logout-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: #dc2626;
+    color: white !important;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: 0.2s ease;
+    margin-bottom: 12px;
+}
+
+.logout-btn:hover {
+    background: #b91c1c;
+    transform: translateY(-2px);
+}
+/* Make the application use the full screen width */
+.shell {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+}
+
+.content {
+    width: 100%;
+    min-width: 0;
+}
 .wrapper {
   overflow: hidden;
   max-width: 390px;
@@ -42,6 +72,215 @@ body {
   text-align: center;
   transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
 }
+
+/* Workspace Dashboard */
+
+.workspace-list {
+    margin-top: 30px;
+}
+
+.workspace-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 22px;
+}
+
+.workspace-card,
+.create-workspace-card {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--line, #e5e7eb);
+    border-radius: 16px;
+    min-height: 220px;
+    padding: 22px;
+    transition: 0.25s ease;
+}
+
+.workspace-card:hover,
+.create-workspace-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.08);
+}
+
+.workspace-card-link {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+}
+
+.workspace-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #eaf2fa;
+    color: #42627c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+}
+
+.workspace-icon svg {
+    width: 25px;
+    height: 25px;
+}
+
+.workspace-card h3 {
+    font-size: 19px;
+    margin-bottom: 10px;
+}
+
+.workspace-role {
+    display: inline-block;
+    padding: 5px 12px;
+    background: #edf3f8;
+    color: #42627c;
+    border-radius: 20px;
+    font-size: 12px;
+}
+
+.workspace-open {
+    display: block;
+    margin-top: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #42627c;
+}
+
+/* Create Workspace */
+
+.create-workspace-card {
+    border: 2px dashed #aab8c5;
+    cursor: pointer;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.create-workspace-card summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.create-workspace-card summary::-webkit-details-marker {
+    display: none;
+}
+
+.plus-icon {
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    background: #eaf2fa;
+    color: #42627c;
+    font-size: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 15px;
+}
+
+.create-workspace-card h3 {
+    font-size: 18px;
+}
+
+.create-workspace-card p {
+    color: #8795a1;
+    font-size: 13px;
+}
+
+.create-workspace-form {
+    margin-top: 20px;
+}
+
+.create-workspace-form input {
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+/* Workspace Management */
+
+.workspace-management {
+    margin-top: 18px;
+    border-top: 1px solid var(--line, #e5e7eb);
+    padding-top: 12px;
+}
+
+.workspace-management summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+
+.workspace-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: white;
+}
+
+.update-btn {
+    background: #2563eb;
+}
+
+.update-btn:hover {
+    background: #1d4ed8;
+    transform: translateY(-2px);
+}
+
+.delete-btn {
+    background: #dc2626;
+}
+
+.delete-btn:hover {
+    background: #b91c1c;
+    transform: translateY(-2px);
+}
+
+.add-btn {
+    background: #16a34a;
+}
+
+.add-btn:hover {
+    background: #15803d;
+    transform: translateY(-2px);
+}
+.workspace-management form {
+    margin-top: 12px;
+}
+
+.workspace-management input {
+    max-width: 100%;
+}
+
+.workspace-management button {
+    margin-top: 8px;
+}
+
+.delete-button {
+    color: #d64545;
+}
+
+.member-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+    .workspace-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 
 .wrapper .slide-controls {
   position: relative;

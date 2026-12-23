@@ -1,0 +1,27 @@
+{% extends "project/_p5_base.html" %}
+{% block title %}Labels{% endblock %}
+{% block content %}
+<div id="labels-root" data-board-id="{{ board.board_id }}">
+  <h2 class="h5">Labels</h2>
+  <ul class="list-unstyled" id="label-list">
+    {% for l in labels %}
+    <li class="d-flex align-items-center gap-2 mb-2" data-id="{{ l.label_id }}">
+      <span class="badge" style="background: {{ l.color }}">{{ l.name }}</span>
+      <code>{{ l.color }}</code>
+      {% if board.is_manager %}<button class="btn btn-sm btn-outline-danger js-del-label" aria-label="Delete {{ l.name }}">Delete</button>{% endif %}
+    </li>
+    {% else %}<li class="text-muted">No labels yet.</li>{% endfor %}
+  </ul>
+  {% if board.is_manager %}
+  <form id="label-form" class="row g-2 align-items-end" style="max-width: 520px">
+    <div class="col"><label class="form-label" for="label-name">Name</label>
+      <input id="label-name" class="form-control" maxlength="50" required placeholder="Frontend"></div>
+    <div class="col-auto"><label class="form-label" for="label-color">Color</label>
+      <input id="label-color" type="color" class="form-control form-control-color" value="#2ecc71"></div>
+    <div class="col-auto"><button class="btn btn-primary">Create label</button></div>
+  </form>
+  <p id="label-error" class="text-danger mt-2" role="alert"></p>
+  {% else %}<p class="text-muted">Only workspace managers can create labels.</p>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/labels_page.js') }}"></script>{% endblock %}

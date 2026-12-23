@@ -1,0 +1,52 @@
+# docker compose up --build   ->  http://localhost:5000
+# Demo logins (seed.sql): ahmed@taskharbor.test / Password123
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-TaskHarbor_Dev_1!}
+    ports: ["1433:1433"]
+    volumes: [dbdata:/var/opt/mssql]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  db-init:            # creates the schema and loads the sample data once
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      db: {condition: service_healthy}
+    volumes: ["./database:/db:ro"]
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-TaskHarbor_Dev_1!}
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - /opt/mssql-tools18/bin/sqlcmd -C -b -S db -U sa -P "$$MSSQL_SA_PASSWORD" -i /db/schema.sql &&
+        /opt/mssql-tools18/bin/sqlcmd -C -b -S db -U sa -P "$$MSSQL_SA_PASSWORD" -i /db/seed.sql
+    restart: "no"
+
+  web:
+    build: .
+    depends_on:
+      db-init: {condition: service_completed_successfully}
+    ports: ["5000:5000"]
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      FILE_ENCRYPTION_KEY: ${FILE_ENCRYPTION_KEY:-}
+      DB_SERVER: db
+      DB_NAME: TaskHarbor
+      DB_USER: sa
+      DB_PASSWORD: ${MSSQL_SA_PASSWORD:-TaskHarbor_Dev_1!}
+      DB_DRIVER: ODBC Driver 18 for SQL Server
+      ENABLE_SCHEDULER: "1"
+      MAIL_SERVER: ${MAIL_SERVER:-}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    volumes: [uploads:/app/uploads]
+
+volumes:
+  dbdata:
+  uploads:

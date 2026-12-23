@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TaskHarbor{% endblock %} - TaskHarbor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/vendor/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/phase5.css') }}">
+</head>
+<body>
+<a class="visually-hidden-focusable" href="#main">Skip to content</a>
+<div class="container-fluid py-4" id="main">
+    
+<nav class="d-flex flex-wrap gap-2 align-items-center mb-4" aria-label="Board navigation">
+    {% if board %}
+    <a class="btn btn-outline-secondary btn-sm" href="/board/{{ board.board_id }}">&larr; Board</a>
+    <h1 class="h4 mb-0 me-auto">{{ board.board_name }}</h1>
+    <a class="btn btn-outline-primary btn-sm" href="/board/{{ board.board_id }}/labels">Labels</a>
+    {% if board.is_manager %}
+    <a class="btn btn-outline-primary btn-sm" href="/board/{{ board.board_id }}/activity">Activity</a>
+    <a class="btn btn-outline-primary btn-sm" href="/board/{{ board.board_id }}/reports">Reports</a>
+    {% endif %}
+    {% else %}
+    <span class="me-auto fw-bold">TaskHarbor</span>
+    {% endif %}
+    <a class="btn btn-outline-secondary btn-sm position-relative"
+       href="/notifications"
+       aria-label="Notifications"
+       title="Notifications">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+             fill="none" viewBox="0 0 24 24" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+            <path d="M10 21h4"/>
+        </svg>
+    </a>
+    <a class="btn btn-outline-secondary btn-sm" href="/community">Community</a>
+    <a class="btn btn-outline-secondary btn-sm" href="/dashboard">Dashboard</a>
+</nav>
+    {% block content %}{% endblock %}
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

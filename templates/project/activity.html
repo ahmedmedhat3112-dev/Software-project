@@ -1,0 +1,49 @@
+{% extends "project/_p5_base.html" %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<h2 class="h5">Project activity stream</h2>
+{% if chain_valid %}
+<div class="alert alert-success" role="status">Audit chain verified: no entry has been altered.</div>
+{% else %}
+<div class="alert alert-danger" role="alert">Tamper warning: the audit chain is broken at entry #{{ broken_id }}.</div>
+{% endif %}
+<form method="get" class="d-flex gap-2 mb-3">
+  <label class="visually-hidden" for="event">Event</label>
+  <select id="event" name="event" class="form-select" style="max-width:260px">
+    <option value="">All events</option>
+    {% for key, label in labels.items() %}<option value="{{ key }}" {{ 'selected' if key == event }}>{{ label }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-outline-primary">Filter</button>
+</form>
+<div class="table-responsive">
+<table class="table table-sm table-striped align-middle">
+  <caption class="visually-hidden">Newest events first (UTC)</caption>
+  <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Actor</th><th scope="col">Event</th><th scope="col">Changes</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+    <tr>
+      <td class="text-nowrap">{{ e.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+      <td>{{ e.actor_name or 'System' }}</td>
+      <td>{{ labels.get(e.event_type, e.event_type) }}{% if e.entity_id %} <small class="text-muted">#{{ e.entity_id }}</small>{% endif %}</td>
+      <td>
+        {% for c in changes[loop.index0] %}
+        <div class="d-flex flex-wrap align-items-center gap-1 py-1">
+          <span class="text-muted small me-1">{{ c.field }}:</span>
+          {% if c.removed %}<del class="badge bg-danger-subtle text-danger-emphasis">{{ c.old }}</del>
+          {% else %}
+            {% if c.old is not none %}<span class="badge bg-secondary-subtle text-secondary-emphasis">{{ c.old }}</span>
+            <span aria-hidden="true">&rarr;</span><span class="visually-hidden">changed to</span>{% endif %}
+            <span class="badge bg-success-subtle text-success-emphasis">{{ c.new }}</span>
+          {% endif %}
+        </div>
+        {% else %}<span class="text-muted">&mdash;</span>{% endfor %}
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="4" class="text-muted">No activity recorded yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+<nav class="d-flex gap-2">
+  {% if page > 1 %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page - 1 }}{% if event %}&event={{ event }}{% endif %}">Newer</a>{% endif %}
+  {% if has_next %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page + 1 }}{% if event %}&event={{ event }}{% endif %}">Older</a>{% endif %}
+</nav>
+{% endblock %}

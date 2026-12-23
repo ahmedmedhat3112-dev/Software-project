@@ -1,0 +1,15 @@
+[run]
+branch = True
+source = .
+omit =
+    tests/*
+    venv/*
+    .venv/*
+    test.py
+    static/*
+    templates/*
+
+[report]
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:

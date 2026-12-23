@@ -1,0 +1,42 @@
+{
+ "columns": [
+  {
+   "column_id": 1,
+   "column_name": "To Do",
+   "position": 1,
+   "wip_limit": null
+  },
+  {
+   "column_id": 2,
+   "column_name": "In Progress",
+   "position": 2,
+   "wip_limit": 3
+  },
+  {
+   "column_id": 3,
+   "column_name": "Done",
+   "position": 3,
+   "wip_limit": null
+  }
+ ],
+ "members": [
+  {
+   "user_id": 1,
+   "full_name": "Ahmed Zayed",
+   "email": "ahmed@taskharbor.test",
+   "role": "Owner"
+  },
+  {
+   "user_id": 2,
+   "full_name": "Zeyad Yasser",
+   "email": "zeyad@taskharbor.test",
+   "role": "Member"
+  },
+  {
+   "user_id": 3,
+   "full_name": "Zeyad Mostafa",
+   "email": "zm@taskharbor.test",
+   "role": "Member"
+  }
+ ]
+}

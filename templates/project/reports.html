@@ -1,0 +1,21 @@
+{% extends "project/_p5_base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <h2 class="h5 mb-0 me-auto">Reports</h2>
+  <a class="btn btn-outline-primary btn-sm" href="/board/{{ board.board_id }}/export.csv">Export CSV</a>
+  <a class="btn btn-outline-primary btn-sm" href="/board/{{ board.board_id }}/export.json">Export JSON</a>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card p-3"><small>Total tasks</small><strong class="fs-4">{{ report.total_tasks }}</strong></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><small>Open</small><strong class="fs-4">{{ report.open_tasks }}</strong></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><small>Completed</small><strong class="fs-4">{{ report.completed_tasks }}</strong></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><small>Avg cycle time</small>
+    <strong class="fs-4">{{ (report.avg_cycle_hours ~ ' h') if report.avg_cycle_hours is not none else 'n/a' }}</strong></div></div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-6"><div class="card p-3"><h3 class="h6">Lead time distribution</h3>{{ charts.lead }}</div></div>
+  <div class="col-lg-6"><div class="card p-3"><h3 class="h6">Throughput (tasks completed per day)</h3>{{ charts.throughput }}</div></div>
+  <div class="col-12"><div class="card p-3"><h3 class="h6">Cumulative flow (last 14 days)</h3>{{ charts.cfd }}</div></div>
+</div>
+{% endblock %}

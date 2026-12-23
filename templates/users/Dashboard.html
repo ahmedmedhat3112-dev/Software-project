@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Move the work only when it is ready. · Taskharbor</title>
+    <title>Welcome to Your Place of Growth · Taskharbor</title>
     <meta name="description"
         content="A fictional project workspace with task prerequisites, completion checklists and a maximum of two in-progress tasks per person.">
     <meta name="theme-color" content="#42627c">
@@ -28,9 +28,8 @@
 
     <a class="skip-link" href="#main">Skip to main content</a>
 
-
     <div class="shell">
-        <aside class="rail"><a class="brand" href="index.html"><span class="mark"><svg viewBox="0 0 24 24" fill="none"
+        <aside class="rail"><a class="brand" ><span class="mark"><svg viewBox="0 0 24 24" fill="none"
                         stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                         <rect x="3" y="3" width="7" height="7" rx="1" />
                         <rect x="14" y="3" width="7" height="7" rx="1" />
@@ -38,227 +37,247 @@
                         <rect x="14" y="14" width="7" height="7" rx="1" />
                     </svg></span>Taskharbor</a>
             <div class="workspace"><strong>uiCookies Lab</strong>Reusable application UI</div>
+
             <div>
                 <p class="eyebrow">Explore the kit</p>
-                <nav aria-label="Main navigation"><a href="index.html" aria-current="page"><svg viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                            <rect x="3" y="3" width="7" height="7" rx="1" />
-                            <rect x="14" y="3" width="7" height="7" rx="1" />
-                            <rect x="3" y="14" width="7" height="7" rx="1" />
-                            <rect x="14" y="14" width="7" height="7" rx="1" />
-                        </svg><span>Project board</span></a><a href="workload.html"><svg viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                            <rect x="3" y="3" width="7" height="7" rx="1" />
-                            <rect x="14" y="3" width="7" height="7" rx="1" />
-                            <rect x="3" y="14" width="7" height="7" rx="1" />
-                            <rect x="14" y="14" width="7" height="7" rx="1" />
-                        </svg><span>Workload report</span></a></nav>
+
+                <nav aria-label="Main navigation">
+
+                    <a  aria-current="page">
+                        <span>Project board</span>
+                    </a>
+
+                    <a href="{{ url_for('community.page') }}">
+                        <span>Community</span>
+                    </a>
+
+                   
+
+                </nav>
             </div>
-            <div class="rail-foot"><a href="{{ url_for('auth.logout') }}">Logout</a>Demo workspace<br><span>Local demo
-                    workspace</span></div>
+
+            <div class="rail-foot">
+                <div class="workspace-info">
+                    workspace
+                </div>
+
+                <a href="{{ url_for('auth.logout') }}" class="logout-btn">
+                    Logout
+                </a>
+            </div>
+        </aside>
+
         </aside>
         <div class="content">
-            <header class="topbar"><span class="trail">uiCookies Lab <span aria-hidden="true">/</span> Project
-                    board</span>
-                <div class="top-actions"><div id="notif-root"></div><span class="demo-label">Fictional data</span><button id="theme" type="button"
+            <header class="topbar"><span class="trail">Hallo {{ user_name }} <span aria-hidden="true"></span></span>
+                <div class="top-actions"><button id="theme" type="button"
                         aria-pressed="false">Dark mode</button><span class="avatar">{{ user_name }}</span>
                 </div>
             </header>
             <main class="main" id="main">
                 <div class="page-head">
                     <div>
-                        <p class="eyebrow">Reusable application UI</p>
-                        <h1>Move the work only when it is ready.</h1>
-                        <p>A fictional project workspace with task prerequisites, completion checklists and a maximum of
-                            two in-progress tasks per person.</p>
+                      
+                        <h1>Welcome to Your Place of Growth</h1>
+                        <p>Welcome to Your Place of Growth,Dream Big. Work Smart. Achieve More.Every task brings you
+                            closer to your goals. Let's make great things happen together!</p>
                     </div>
                     <div class="actions"></div>
                 </div>
-                <div class="create-workspace">
-                    <h3>Create New Workspace</h3>
 
-                    <form action="{{ url_for('workspace.create_workspace') }}" method="POST">
-
-                        <input type="text" name="workspace_name" placeholder="Workspace name" maxlength="100" required>
-                        <input type="text" name="description" placeholder="Description (optional)" maxlength="500">
-                        <input type="text" name="slug" placeholder="URL name, e.g. design-group-4 (optional)"
-                            maxlength="100">
-                        <button type="submit" class="button primary">Create Workspace</button>
-
-                    </form>
+                <div class="page-head">
+                    <div>
+                        <p class="eyebrow">WORKSPACE MANAGEMENT</p>
+                        <h1>My Workspaces</h1>
+                        <p>Create your workspace or continue working on an existing project.</p>
+                    </div>
                 </div>
 
                 <div class="workspace-list">
-                    <h3>Your Workspaces</h3>
 
-                    {% if workspaces %}
+                    <div class="workspace-grid">
 
-                    {% for workspace in workspaces %}
+                        {% if workspaces %}
 
-                    {% set actor = workspace.role %}
+                        {% for workspace in workspaces %}
 
-                    <div class="workspace-item">
+                        <div class="workspace-card">
 
-                        <a href="{{ url_for('board.workspace_boards', workspace_id=workspace.workspace_id) }}">
-                            <strong>{{ workspace.workspace_name }}</strong>
-                        </a>
-                        <span class="badge bg-primary">{{ workspace.role }}</span>
-                        {% if workspace.is_archived %}
-                        <span class="badge bg-secondary">Archived (read-only)</span>
-                        {% endif %}
+                            <a class="workspace-card-link"
+                                href="{{ url_for('board.workspace_boards', workspace_id=workspace.workspace_id) }}">
 
-                        {% if workspace.description %}
-                        <p class="mb-1">{{ workspace.description }}</p>
-                        {% endif %}
-                        {% if workspace.slug %}
-                        <small class="text-muted">URL name: {{ workspace.slug }}</small>
-                        {% endif %}
+                                <div class="workspace-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                        <rect x="3" y="4" width="18" height="16" rx="2" />
+                                        <path d="M3 9h18" />
+                                        <path d="M9 9v11" />
+                                    </svg>
+                                </div>
 
-                        {% if actor == 'Owner' %}
+                                <h3>{{ workspace.workspace_name }}</h3>
 
-                        <details class="my-2">
-                            <summary>Workspace settings</summary>
-
-                            <form action="{{ url_for('workspace.update_workspace') }}" method="POST">
-                                <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
-                                <input type="text" name="workspace_name" value="{{ workspace.workspace_name }}"
-                                    maxlength="100" required>
-                                <input type="text" name="description" value="{{ workspace.description or '' }}"
-                                    placeholder="Description" maxlength="500">
-                                <input type="text" name="slug" value="{{ workspace.slug or '' }}"
-                                    placeholder="URL name" maxlength="100">
-                                <button type="submit">Update</button>
-                            </form>
-
-                            <form action="{{ url_for('workspace.archive_workspace') }}" method="POST"
-                                onsubmit="return confirm('{{ 'Restore this Workspace?' if workspace.is_archived else 'Archive this Workspace? It becomes read-only.' }}');">
-                                <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
-                                <input type="hidden" name="archived" value="{{ 0 if workspace.is_archived else 1 }}">
-                                <button type="submit">{{ 'Restore' if workspace.is_archived else 'Archive' }}</button>
-                            </form>
-
-                            <form action="{{ url_for('workspace.delete_workspace') }}" method="POST"
-                                onsubmit="return confirm('Permanently delete this Workspace with all its boards and tasks?');">
-                                <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
-                                <button type="submit">Delete permanently</button>
-                            </form>
-                        </details>
-
-                        {% endif %}
-
-                        <!-- Workspace Members -->
-                        <div class="members-section">
-
-                            <h4>Workspace Members</h4>
-
-                            {% if actor == 'Owner' and not workspace.is_archived %}
-
-                            <form action="{{ url_for('workspace.invite_member') }}" method="POST">
-
-                                <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
-
-                                <input type="email" name="member_email" placeholder="Invite by email" required>
-
-                                <select name="role">
-                                    <option value="Contributor">Contributor</option>
-                                    <option value="Manager">Manager</option>
-                                    <option value="Guest">Guest (read-only)</option>
-                                </select>
-
-                                <button type="submit">Send Invitation</button>
-                            </form>
-
-                            {% endif %}
-
-                            {% for member in workspace.members %}
-
-                            {% set editable = (actor == 'Owner' and member.role != 'Owner')
-                               or (actor == 'Manager' and member.role in ['Contributor', 'Guest']) %}
-                            {% set choices = ['Manager', 'Contributor', 'Guest'] if actor == 'Owner'
-                               else ['Contributor', 'Guest'] %}
-
-                            <div class="member-item">
-
-                                <span>
-                                    {{ member.full_name }} -
-                                    {{ member.email }} -
-                                    <strong>{{ member.role }}</strong>
+                                <span class="workspace-role">
+                                    {{ ROLE_LABELS.get(workspace.role, workspace.role) }}
                                 </span>
 
-                                {% if editable and not workspace.is_archived %}
+                                <span class="workspace-open">
+                                    Open Workspace →
+                                </span>
 
-                                <form action="{{ url_for('workspace.change_role') }}" method="POST">
-                                    <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
-                                    <input type="hidden" name="member_id" value="{{ member.user_id }}">
-                                    <select name="role">
-                                        {% for choice in choices %}
-                                        <option value="{{ choice }}" {{ 'selected' if choice == member.role }}>{{ choice }}
-                                        </option>
+                            </a>
+
+                            {% if workspace.role in ('Owner', 'Admin') %}
+
+                            <div class="workspace-management">
+
+                                <details>
+                                    <summary>Manage Workspace</summary>
+
+                                    {% if workspace.role == 'Owner' %}
+                                    <form action="{{ url_for('workspace.update_workspace') }}" method="POST">
+                                        <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
+
+                                        <input type="text" name="workspace_name" value="{{ workspace.workspace_name }}"
+                                            required>
+
+                                        <button type="submit" class="workspace-btn update-btn">
+                                            Update
+                                        </button>
+                                    </form>
+
+                                    <form action="{{ url_for('workspace.delete_workspace') }}" method="POST"
+                                        onsubmit="return confirm('Are you sure you want to delete this Workspace?');">
+
+                                        <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
+
+                                        <button type="submit" class="workspace-btn delete-btn">
+                                            Delete
+                                        </button>
+                                    </form>
+                                    {% endif %}
+
+                                    <div class="members-section">
+
+                                        <h4>Workspace Members</h4>
+
+                                        <form action="{{ url_for('workspace.add_member') }}" method="POST">
+
+                                            <input type="hidden" name="workspace_id"
+                                                value="{{ workspace.workspace_id }}">
+
+                                            <input type="email" name="member_email" placeholder="Member email" required>
+
+                                            <select name="role" aria-label="Role">
+                                                {% for role in ASSIGNABLE_ROLES %}
+                                                <option value="{{ role }}" {% if role == 'Contributor' %}selected{% endif %}>{{ ROLE_LABELS[role] }}</option>
+                                                {% endfor %}
+                                            </select>
+
+                                            <button type="submit" class="workspace-btn add-btn">Add Member</button>
+                                        </form>
+
+                                        {% for member in workspace.members %}
+
+                                        <div class="member-item" style="flex-wrap: wrap; gap: 6px;">
+
+
+                                            <span style="flex-basis: 100%;">
+                                                {{ member.full_name }} - {{ ROLE_LABELS.get(member.role, member.role) }}
+                                            </span>
+
+                                            {% if member.role != 'Owner' %}
+
+                                            <form action="{{ url_for('workspace.change_role') }}" method="POST">
+                                                <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
+                                                <input type="hidden" name="member_id" value="{{ member.user_id }}">
+                                                <select name="role" aria-label="Role of {{ member.full_name }}">
+                                                    {% for role in ASSIGNABLE_ROLES %}
+                                                    <option value="{{ role }}" {% if role == member.role or (role == 'Contributor' and member.role == 'Member') %}selected{% endif %}>{{ ROLE_LABELS[role] }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                                <button type="submit" class="workspace-btn update-btn">Change role</button>
+                                            </form>
+
+                                            <form action="{{ url_for('workspace.remove_member') }}" method="POST">
+
+                                                <input type="hidden" name="workspace_id"
+                                                    value="{{ workspace.workspace_id }}">
+
+                                                <input type="hidden" name="member_id" value="{{ member.user_id }}">
+
+                                                <button type="submit" class="workspace-btn delete-btn">
+                                                    Delete
+                                                </button>
+                                            </form>
+
+                                            {% endif %}
+
+                                        </div>
+
                                         {% endfor %}
-                                    </select>
-                                    <button type="submit">Change role</button>
-                                </form>
 
-                                <form action="{{ url_for('workspace.remove_member') }}" method="POST"
-                                    onsubmit="return confirm('Remove this member?');">
+                                    </div>
 
-                                    <input type="hidden" name="workspace_id" value="{{ workspace.workspace_id }}">
-
-                                    <input type="hidden" name="member_id" value="{{ member.user_id }}">
-
-                                    <button type="submit">Remove</button>
-                                </form>
-
-                                {% endif %}
+                                </details>
 
                             </div>
 
-                            {% endfor %}
+                            {% endif %}
 
                         </div>
 
+                        {% endfor %}
+
+                        {% endif %}
+
+
+                        <!-- Create Workspace Card -->
+
+                        <details class="create-workspace-card">
+
+                            <summary>
+
+                                <div class="plus-icon">+</div>
+
+                                <h3>Create Workspace</h3>
+
+                                <p>Start a new project workspace</p>
+
+                            </summary>
+
+                            <div class="create-workspace-form">
+
+                                <form action="{{ url_for('workspace.create_workspace') }}" method="POST">
+
+                                    <input type="text" name="workspace_name" placeholder="Enter Workspace Name"
+                                        required>
+
+                                    <button type="submit" class="button primary">
+                                        Create Workspace
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        </details>
+
                     </div>
 
-                    {% endfor %}
-
-                    {% else %}
-
-                    <p>You don't belong to any workspace yet.</p>
-
+                    {% if not workspaces %}
+                    <p>You don't belong to any workspace yet. Create your first workspace!</p>
                     {% endif %}
 
                 </div>
-
 
                 <noscript>
                     <div class="notice">Enable JavaScript to use this interactive front-end demo. Downloaded files can
                         be edited in any text editor.</div>
                 </noscript>
                 <div class="stats" id="task-stats"></div>
-                <section class="panel">
-                    <div class="panel-head">
-                        <h2>Project board</h2>
-                    </div>
-                    <div class="toolbar">
-                        <div class="field"><label for="project-filter">Project</label><select id="project-filter">
-                                <option>All projects</option>
-                                <option>Alder website</option>
-                                <option>Fieldnote launch</option>
-                            </select></div>
-                        <div class="field grow"><label for="task-search">Find tasks</label><input type="search"
-                                id="task-search" placeholder="Task or owner"></div><button type="button"
-                            class="button primary" id="create-task">Create task</button>
-                    </div>
-                    <div class="task-board-wrap" tabindex="0" role="region" aria-label="Scrollable project task board">
-                        <div class="task-board" id="task-board"></div>
-                    </div>
-                </section>
+
             </main>
-            <footer class="footer">
-                <p>Browser-local demo. No messages, payments or bookings are sent.</p>
-                <p><button type="button" id="reset" class="button small">Reset demo</button> &nbsp; Template by <a
-                        href="https://uicookies.com/">uiCookies</a></p>
-            </footer>
+
         </div>
     </div>
     <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
@@ -266,7 +285,6 @@
     <script src="{{ url_for('static', filename='js/vendor/bootstrap.bundle.min.js') }}"></script>
 
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
 </body>
 
 </html>

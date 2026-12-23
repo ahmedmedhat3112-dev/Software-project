@@ -1,0 +1,131 @@
+{% extends "project/_p5_base.html" %}
+{% block title %}{{ task.task_code }}{% endblock %}
+{% block content %}
+<div class="row g-4" id="task-root" data-task-id="{{ task.task_id }}" data-board-id="{{ board.board_id }}"
+     data-version="{{ task.version }}">
+  <div class="col-lg-7">
+    <div class="card mb-4"><div class="card-body">
+      <p class="text-primary fw-bold mb-1">{{ task.task_code }}</p>
+      <h2 class="h4">{{ task.title }}</h2>
+      <p>
+        <span class="badge text-bg-secondary">{{ task.column_name }}</span>
+        <span class="badge text-bg-primary">{{ task.priority }}</span>
+        {% if task.due_date %}<span class="badge text-bg-light border">Due {{ task.due_date.strftime('%Y-%m-%d %H:%M') }}</span>{% endif %}
+      </p>
+      <div class="markdown-body">{{ description_html }}</div>
+      {% if can_write %}
+      <details class="mt-3">
+        <summary class="btn btn-sm btn-outline-primary">Edit task</summary>
+        <form id="edit-task-form" class="mt-3">
+          <label class="form-label" for="edit-title">Title</label>
+          <input id="edit-title" class="form-control mb-2" maxlength="200" value="{{ task.title }}" required>
+          <label class="form-label" for="edit-priority">Priority</label>
+          <select id="edit-priority" class="form-select mb-2">
+            {% for p in ('Low', 'Medium', 'High', 'Critical') %}
+            <option {% if p == task.priority %}selected{% endif %}>{{ p }}</option>
+            {% endfor %}
+          </select>
+          <label class="form-label" for="edit-due">Due date</label>
+          <input id="edit-due" type="datetime-local" class="form-control mb-2"
+                 value="{{ task.due_date.strftime('%Y-%m-%dT%H:%M') if task.due_date else '' }}">
+          <label class="form-label" for="edit-description">Description (Markdown)</label>
+          <textarea id="edit-description" class="form-control mb-2" rows="5">{{ task.description or '' }}</textarea>
+          <button class="btn btn-primary btn-sm">Save changes</button>
+        </form>
+      </details>
+      {% endif %}
+      {% if board.is_manager %}
+      <button type="button" class="btn btn-sm btn-danger mt-2" id="delete-task">Delete task</button>
+      {% endif %}
+    </div></div>
+
+    <!-- FR-11 subtasks -->
+    <section class="card mb-4" aria-labelledby="subtasks-h"><div class="card-body">
+      <h3 class="h5" id="subtasks-h">Checklist
+        <span id="progress-text" class="text-muted small">{{ progress.done }}/{{ progress.total }}</span></h3>
+      <div class="progress mb-3" role="progressbar" aria-label="Checklist progress"
+           aria-valuenow="{{ progress.percent or 0 }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" id="progress-bar" style="width: {{ progress.percent or 0 }}%">{{ progress.percent or 0 }}%</div>
+      </div>
+      <ul class="list-unstyled" id="subtask-list">
+        {% for s in subtasks %}
+        <li class="d-flex align-items-center gap-2 mb-1" data-subtask-id="{{ s.subtask_id }}">
+          <input type="checkbox" class="form-check-input" id="st-{{ s.subtask_id }}" {% if s.is_completed %}checked{% endif %} {% if not can_write %}disabled{% endif %}>
+          <label for="st-{{ s.subtask_id }}" class="flex-grow-1">{{ s.title }}</label>
+          <button class="btn btn-sm btn-outline-danger js-del-subtask{{ '' if can_write else ' d-none' }}" aria-label="Delete {{ s.title }}">&times;</button>
+        </li>
+        {% endfor %}
+      </ul>
+      <form id="subtask-form" class="{{ 'd-flex gap-2' if can_write else 'd-none' }}">
+        <label class="visually-hidden" for="subtask-title">New subtask</label>
+        <input id="subtask-title" class="form-control" maxlength="200" placeholder="Add a subtask" required>
+        <button class="btn btn-primary">Add</button>
+      </form>
+    </div></section>
+
+    <!-- FR-13 comments -->
+    <section class="card" aria-labelledby="comments-h"><div class="card-body">
+      <h3 class="h5" id="comments-h">Discussion</h3>
+      <div id="comment-list">
+        {% macro render(items, depth) %}
+          {% for c in items %}
+          <div class="comment mb-3" id="comment-{{ c.comment_id }}" style="margin-left: {{ depth * 24 }}px">
+            <strong>{{ c.author_name }}</strong>
+            <small class="text-muted">{{ c.created_at[:16].replace('T', ' ') if c.created_at else '' }}</small>
+            <div class="markdown-body">{{ c.html|safe }}</div>
+            <button class="btn btn-link btn-sm p-0 js-reply{{ '' if can_write else ' d-none' }}" data-id="{{ c.comment_id }}">Reply</button>
+          </div>
+          {{ render(c.replies, depth + 1) }}
+          {% endfor %}
+        {% endmacro %}
+        {{ render(comments, 0) }}
+        {% if not comments %}<p class="text-muted" id="no-comments">No comments yet.</p>{% endif %}
+      </div>
+      <form id="comment-form" class="position-relative{{ '' if can_write else ' d-none' }}">
+        <input type="hidden" id="parent-id">
+        <label class="form-label" for="comment-body">Comment (Markdown, type @ to mention)</label>
+        <textarea id="comment-body" class="form-control mb-2" rows="3" maxlength="4000" required></textarea>
+        <ul id="mention-menu" class="list-group position-absolute d-none" role="listbox" style="z-index:10"></ul>
+        <div id="comment-warnings" class="text-warning small mb-2" role="status"></div>
+        <button class="btn btn-primary">Post comment</button>
+        <button class="btn btn-link d-none" type="button" id="cancel-reply">Cancel reply</button>
+      </form>
+    </div></section>
+  </div>
+
+  <div class="col-lg-5">
+    <!-- FR-17 labels -->
+    <section class="card mb-4" aria-labelledby="labels-h"><div class="card-body">
+      <h3 class="h5" id="labels-h">Labels</h3>
+      {% for l in labels %}
+      <label class="d-inline-flex align-items-center gap-1 me-3">
+        <input type="checkbox" class="js-label" value="{{ l.label_id }}" {% if l.label_id in selected_labels %}checked{% endif %} {% if not can_write %}disabled{% endif %}>
+        <span class="badge" style="background: {{ l.color }}">{{ l.name }}</span>
+      </label>
+      {% else %}<p class="text-muted">No labels yet. <a href="/board/{{ board.board_id }}/labels">Create one</a>.</p>{% endfor %}
+    </div></section>
+
+    <!-- FR-12 attachments -->
+    <section class="card" aria-labelledby="att-h"><div class="card-body">
+      <h3 class="h5" id="att-h">Attachments</h3>
+      <div id="dropzone" class="dropzone mb-3{{ '' if can_write else ' d-none' }}" tabindex="0">
+        Drop files here or <label class="text-primary" style="cursor:pointer">browse
+        <input type="file" id="file-input" multiple hidden></label>
+        <div class="small text-muted">Images, PDF, text/log/CSV/JSON. Max 10 MB each.</div>
+      </div>
+      <div id="upload-status" class="small mb-2" role="status"></div>
+      <ul class="list-unstyled" id="attachment-list">
+        {% for a, url in attachments %}
+        <li class="d-flex align-items-center gap-2 mb-2" data-id="{{ a.attachment_id }}">
+          {% if a.is_image %}<img class="thumb" src="{{ url }}?inline=1" alt="{{ a.file_name }}">{% endif %}
+          <a href="{{ url }}">{{ a.file_name }}</a>
+          <small class="text-muted">{{ (a.size_bytes / 1024) | round(1) }} KB</small>
+          <button class="btn btn-sm btn-outline-danger ms-auto js-del-att{{ '' if can_write else ' d-none' }}" aria-label="Delete {{ a.file_name }}">&times;</button>
+        </li>
+        {% endfor %}
+      </ul>
+    </div></section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/task_page.js') }}"></script>{% endblock %}
